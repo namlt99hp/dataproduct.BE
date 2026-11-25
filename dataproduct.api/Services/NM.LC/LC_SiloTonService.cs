@@ -19,6 +19,9 @@ namespace dataproduct.api.Services.NM.LC
         public Task<List<LcSiloTonDto>> GetListAsync(int? scope)
             => _repo.GetListAsync(scope);
 
+        public Task<dataproduct.api.DTOs.PagedResult<LcSiloTonDto>> SearchPagedAsync(LcDanhMucSearchRequest request)
+            => _repo.SearchPagedAsync(request);
+
         public Task<LC_SiloTon?> GetByIdAsync(int id)
             => _repo.GetByIdAsync(id);
 
@@ -35,6 +38,7 @@ namespace dataproduct.api.Services.NM.LC
                 TenNhapLieu = string.IsNullOrWhiteSpace(dto.TenNhapLieu) ? "Chiều cao" : dto.TenNhapLieu.Trim(),
                 CongThuc = dto.CongThuc.Trim(),
                 ID_CumSanXuat = dto.IdCumSanXuat,
+                CheDoSanLuong = dto.CheDoSanLuong,
             };
             return (await _repo.AddAsync(entity), null);
         }
@@ -52,6 +56,7 @@ namespace dataproduct.api.Services.NM.LC
                 TenNhapLieu = string.IsNullOrWhiteSpace(dto.TenNhapLieu) ? "Chiều cao" : dto.TenNhapLieu.Trim(),
                 CongThuc = dto.CongThuc.Trim(),
                 ID_CumSanXuat = dto.IdCumSanXuat,
+                CheDoSanLuong = dto.CheDoSanLuong,
             };
             var result = await _repo.UpdateAsync(id, entity);
             return (result, result == null ? "Không tìm thấy Silo tồn." : null);
@@ -68,6 +73,8 @@ namespace dataproduct.api.Services.NM.LC
 
         private static string? Validate(CreateLcSiloTonDto dto)
         {
+            var errorMode = ValidateCheDoSanLuong(dto.CheDoSanLuong, dto.IdCumSanXuat);
+            if (errorMode != null) return errorMode;
             if (string.IsNullOrWhiteSpace(dto.TenSilo))
                 return "Tên silo/phụ liệu không được để trống.";
             if (!LoaiLieuHopLe.Contains(dto.LoaiLieu))
@@ -75,6 +82,17 @@ namespace dataproduct.api.Services.NM.LC
             if (string.IsNullOrWhiteSpace(dto.CongThuc))
                 return "Công thức không được để trống.";
             return CongThucEvaluator.Validate(dto.CongThuc);
+        }
+
+        private static string? ValidateCheDoSanLuong(string mode, int? idCumSanXuat)
+        {
+            if (mode is not ("CHUA_CAU_HINH" or "KHONG_TINH" or "PHAN_BO" or "THEO_CUM"))
+                return "Chế độ tính sản lượng không hợp lệ.";
+            if (mode == "THEO_CUM" && idCumSanXuat == null)
+                return "Vui lòng chọn Cụm sản xuất khi chọn chế độ Chỉ tính cho một cụm.";
+            if (mode != "THEO_CUM" && idCumSanXuat != null)
+                return "Chỉ chọn Cụm sản xuất khi chế độ là Chỉ tính cho một cụm.";
+            return null;
         }
     }
 }

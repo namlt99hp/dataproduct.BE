@@ -16,6 +16,9 @@ namespace dataproduct.api.Services.NM.LC
         public Task<List<LcSiloDto>> GetListAsync(int? scope)
             => _repo.GetListAsync(scope);
 
+        public Task<dataproduct.api.DTOs.PagedResult<LcSiloDto>> SearchPagedAsync(LcDanhMucSearchRequest request)
+            => _repo.SearchPagedAsync(request);
+
         public Task<LC_Silo?> GetByIdAsync(int id)
             => _repo.GetByIdAsync(id);
 

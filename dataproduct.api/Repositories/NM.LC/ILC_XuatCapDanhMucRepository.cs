@@ -7,6 +7,7 @@ namespace dataproduct.api.Repositories.NM.LC
     {
         // Đọc toàn bộ Nơi nhận (kèm Chi tiết con) theo Scope — 1 lần gọi render được cả trang quản lý.
         Task<List<LcXuatCapDanhMucCumDto>> GetCumListAsync(int? scope);
+        Task<dataproduct.api.DTOs.PagedResult<LcXuatCapDanhMucCumDto>> SearchCumPagedAsync(LcDanhMucSearchRequest request);
 
         Task<LC_XuatCapDanhMucCum?> GetCumByIdAsync(int id);
         Task<LC_XuatCapDanhMucCum> AddCumAsync(LC_XuatCapDanhMucCum entity);
@@ -26,5 +27,9 @@ namespace dataproduct.api.Repositories.NM.LC
         Task<List<LcXuatCapCumDto>> GetCumOptionsAsync(int? scope);
         Task<List<LcXuatCapLoaiDto>> GetLoaiCocOptionsAsync();
         Task<List<LcXuatCapLoaiDto>> GetLoaiNhanOptionsAsync();
+        Task<List<LcXuatCapNhomTongHopDto>> GetNhomTongHopOptionsAsync(int scope);
+        Task<bool> NhomTongHopExistsAsync(int scope, string ma);
+        Task<LC_XuatCapNhomTongHop> AddNhomTongHopAsync(LC_XuatCapNhomTongHop entity);
+        Task<bool> DeleteNhomTongHopAsync(int id);
     }
 }

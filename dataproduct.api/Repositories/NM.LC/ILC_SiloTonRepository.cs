@@ -6,6 +6,7 @@ namespace dataproduct.api.Repositories.NM.LC
     public interface ILC_SiloTonRepository
     {
         Task<List<LcSiloTonDto>> GetListAsync(int? scope);
+        Task<dataproduct.api.DTOs.PagedResult<LcSiloTonDto>> SearchPagedAsync(LcDanhMucSearchRequest request);
         Task<LC_SiloTon?> GetByIdAsync(int id);
         Task<Dictionary<int, LC_SiloTon>> GetByIdsAsync(IEnumerable<int> ids);
         Task<LC_SiloTon> AddAsync(LC_SiloTon entity);

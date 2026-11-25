@@ -82,5 +82,72 @@ namespace dataproduct.api.Controllers.NM.LC
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+        // Right-click trên TabXuatCapCoc.tsx — sửa layout (tập Chi tiết hiển thị) của RIÊNG phiếu
+        // này, không ảnh hưởng phiếu khác (xem LC_XuatCapPhieuLayout).
+        [HttpDelete("by-phieu/{idPhieu:guid}/layout/chitiet/{idDanhMucChiTiet:int}")]
+        public async Task<IActionResult> RemoveChiTietFromLayout(Guid idPhieu, int idDanhMucChiTiet)
+        {
+            try
+            {
+                return Ok(await _service.RemoveChiTietFromLayoutAsync(idPhieu, idDanhMucChiTiet));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpDelete("by-phieu/{idPhieu:guid}/layout/noinhan/{idNoiNhan:int}")]
+        public async Task<IActionResult> RemoveNoiNhanFromLayout(Guid idPhieu, int idNoiNhan)
+        {
+            try
+            {
+                return Ok(await _service.RemoveNoiNhanFromLayoutAsync(idPhieu, idNoiNhan));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpDelete("by-phieu/{idPhieu:guid}/layout/loaicoc")]
+        public async Task<IActionResult> RemoveLoaiCocFromLayout(Guid idPhieu, [FromQuery] int idCum, [FromQuery] int idLoaiCoc)
+        {
+            try
+            {
+                return Ok(await _service.RemoveLoaiCocFromLayoutAsync(idPhieu, idCum, idLoaiCoc));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost("by-phieu/{idPhieu:guid}/layout/chitiet/{idDanhMucChiTiet:int}")]
+        public async Task<IActionResult> AddChiTietToLayout(Guid idPhieu, int idDanhMucChiTiet)
+        {
+            try
+            {
+                return Ok(await _service.AddChiTietToLayoutAsync(idPhieu, idDanhMucChiTiet));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost("by-phieu/{idPhieu:guid}/layout/noinhan/{idNoiNhan:int}")]
+        public async Task<IActionResult> AddNoiNhanToLayout(Guid idPhieu, int idNoiNhan)
+        {
+            try
+            {
+                return Ok(await _service.AddNoiNhanToLayoutAsync(idPhieu, idNoiNhan));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
     }
 }

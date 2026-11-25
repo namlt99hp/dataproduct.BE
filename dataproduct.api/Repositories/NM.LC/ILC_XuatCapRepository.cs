@@ -29,5 +29,23 @@ namespace dataproduct.api.Repositories.NM.LC
         // "Làm mới" — tính lại F16/F17/LuyKe của các dòng đã có theo kíp liền trước MỚI NHẤT,
         // không nhận dữ liệu nhập tay mới. Dùng bởi LC_ChotLuyKeRepository (cascade "Chốt lũy kế").
         Task<List<LcXuatCapSlotDto>> RefreshLuyKeTuCaTruocAsync(Guid idPhieu);
+
+        // Right-click "Xóa" trên TabXuatCapCoc.tsx — bỏ 1 Chi tiết / cả khối Chi tiết của 1 Nơi
+        // nhận / cả khối Loại cốc (mọi Nơi nhận cùng Loại cốc trong 1 Cụm) khỏi layout CỦA RIÊNG
+        // PHIẾU NÀY (xem LC_XuatCapPhieuLayout). Chặn nếu slot đã có dữ liệu thật (đã nhập tay/đã
+        // gán nguồn BBGN) — xoá theo Nơi nhận/Loại cốc thì bỏ qua (giữ lại) các Chi tiết đã có dữ
+        // liệu, chỉ xoá các Chi tiết còn trống.
+        Task<List<LcXuatCapSlotDto>> RemoveChiTietFromLayoutAsync(Guid idPhieu, int idDanhMucChiTiet);
+        Task<List<LcXuatCapSlotDto>> RemoveNoiNhanFromLayoutAsync(Guid idPhieu, int idNoiNhan);
+        Task<List<LcXuatCapSlotDto>> RemoveLoaiCocFromLayoutAsync(Guid idPhieu, int idCum, int idLoaiCoc);
+
+        // Right-click "Thêm con" — thêm 1 Chi tiết ĐÃ CÓ trong danh mục (vd vừa tạo qua
+        // LcXuatCapDanhMucApi.createChiTiet) vào layout của riêng phiếu này.
+        Task<List<LcXuatCapSlotDto>> AddChiTietToLayoutAsync(Guid idPhieu, int idDanhMucChiTiet);
+
+        // Thêm LẠI cả 1 Nơi nhận ĐÃ CÓ trong danh mục (mọi Chi tiết con của nó) vào layout của
+        // riêng phiếu này — đối xứng với RemoveNoiNhanFromLayoutAsync. Bỏ qua (không lỗi) Chi tiết
+        // đã có sẵn trong layout.
+        Task<List<LcXuatCapSlotDto>> AddNoiNhanToLayoutAsync(Guid idPhieu, int idNoiNhan);
     }
 }

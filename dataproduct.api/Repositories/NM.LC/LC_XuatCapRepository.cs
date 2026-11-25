@@ -39,6 +39,12 @@ namespace dataproduct.api.Repositories.NM.LC
             if (phieu == null) return new List<LcXuatCapSlotDto>();
             var scope = phieu.Scope ?? 0;
 
+            // Tập Chi tiết đang hiển thị RIÊNG của phiếu này (xem LC_XuatCapPhieuLayout) — lazy-copy
+            // từ phiếu gần nhất trước đó nếu đây là lần đầu mở tab. KHÔNG dùng để lọc danh mục dưới
+            // đây (vẫn fetch đủ để tính Trong ca/Lũy kế/báo cáo), chỉ dùng để quyết định có ADD slot
+            // ẢO (chưa có dữ liệu) vào kết quả hay không — xem vòng lặp cuối hàm.
+            var layoutIds = await EnsurePhieuLayoutAsync(idPhieu, scope, phieu.NgaySX, phieu.Ca);
+
             // ─── Danh mục: shape ĐẦY ĐỦ layout của Scope, ĐỘC LẬP với phiếu đã có dữ liệu gì ───
             var noiNhans = await _context.LC_XuatCapDanhMucCum.AsNoTracking()
                 .Where(x => !x.IsDelete && x.Scope == scope)
@@ -108,11 +114,17 @@ namespace dataproduct.api.Repositories.NM.LC
                     if (existingByChiTiet.TryGetValue(ct.ID, out var row))
                     {
                         var dto = ToDto(row, nguonLookup.GetValueOrDefault(row.ID) ?? new List<LC_XuatCapNguon>(), tenPhongBan, cum);
+                        dto.IdLoaiCoc = nn.ID_LoaiCoc;
                         dto.IdLoaiNhan = ct.ID_LoaiNhan;
                         dto.TenLoaiNhan = tenLoaiNhan;
                         result.Add(dto);
                         continue;
                     }
+
+                    // Chi tiết đã bị right-click "Xóa" khỏi layout của RIÊNG phiếu này (và chưa có
+                    // dữ liệu thật — nếu có đã vào nhánh existingByChiTiet ở trên rồi) — không hiện
+                    // slot ảo cho Chi tiết này trên phiếu này.
+                    if (!layoutIds.Contains(ct.ID)) continue;
 
                     var (trongCa, luyKe) = trongCaByNhom.TryGetValue(nn.NhomTongHop, out var t)
                         ? t
@@ -133,6 +145,7 @@ namespace dataproduct.api.Repositories.NM.LC
                         IdCum = cum?.ID,
                         MaCum = cum?.Ma,
                         TenCum = cum?.Ten,
+                        IdLoaiCoc = nn.ID_LoaiCoc,
                         IdLoaiNhan = ct.ID_LoaiNhan,
                         TenLoaiNhan = tenLoaiNhan,
                         TrongCa = trongCa,
@@ -140,7 +153,52 @@ namespace dataproduct.api.Repositories.NM.LC
                     });
                 }
             }
+            await AttachReportGroupsAsync(result, noiNhans, phieu);
             return result;
+        }
+
+        private async Task AttachReportGroupsAsync(List<LcXuatCapSlotDto> slots, List<LC_XuatCapDanhMucCum> noiNhans, BmPhieu phieu)
+        {
+            if (slots.Count == 0 || phieu.Scope != 1) return;
+            var config = noiNhans.Where(n => n.NhomBaoCao != "KHONG_TONG_HOP").ToList();
+            if (config.Count == 0) return;
+            var idsByCumAndGroup = config.GroupBy(n => (n.ID_Cum, n.NhomBaoCao))
+                .ToDictionary(g => g.Key, g => g.Select(x => x.ID).ToHashSet());
+            var totals = new Dictionary<(int Cum, string Group), (decimal Current, decimal Cumulative)>();
+            DateOnly? fromDate = phieu.NgaySX == null ? null : new DateOnly(phieu.NgaySX.Value.Year, phieu.NgaySX.Value.Month, 1);
+            var checkpoint = phieu.NgaySX != null && phieu.Ca != null
+                ? await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, phieu.Scope ?? 0, phieu.NgaySX.Value, phieu.Ca.Value)
+                : null;
+            foreach (var (key, ids) in idsByCumAndGroup)
+            {
+                var current = slots.Where(s => s.IdDanhMucCum != null && ids.Contains(s.IdDanhMucCum.Value))
+                    .Sum(s => s.KLQuyKho ?? 0m);
+                decimal cumulative = current;
+                if (fromDate != null && phieu.NgaySX != null && phieu.Ca != null)
+                {
+                    var historical = await _context.LC_XuatCap.AsNoTracking()
+                        .Where(x => x.Scope == phieu.Scope && ids.Contains(x.ID_DanhMucCum ?? 0)
+                            && x.NgaySX >= fromDate
+                            && (x.NgaySX < phieu.NgaySX || (x.NgaySX == phieu.NgaySX && x.Ca <= phieu.Ca))
+                            && (checkpoint == null || x.NgaySX > checkpoint.Value.NgaySX
+                                || (x.NgaySX == checkpoint.Value.NgaySX && x.Ca > checkpoint.Value.Ca))
+                            && !_context.BmPhieus.Any(bp => bp.Idphieu == x.IDPhieu && bp.IsLock == 1))
+                        .SumAsync(x => (decimal?)(x.KLQuyKho ?? 0m)) ?? 0m;
+                    cumulative = historical;
+                }
+                totals[key] = (Math.Round(current, 3), Math.Round(cumulative, 3));
+            }
+            foreach (var slot in slots)
+            {
+                var nn = noiNhans.FirstOrDefault(n => n.ID == slot.IdDanhMucCum);
+                if (nn == null) continue;
+                slot.NhomBaoCao = nn.NhomBaoCao;
+                if (totals.TryGetValue((nn.ID_Cum, nn.NhomBaoCao), out var total))
+                {
+                    slot.NhomBaoCaoTrongCa = total.Current;
+                    slot.NhomBaoCaoLuyKe = total.Cumulative;
+                }
+            }
         }
 
         public async Task<List<LcXuatCapSlotDto>> SaveTabAsync(Guid idPhieu, List<LcXuatCapSaveSlotDto> slots)
@@ -243,7 +301,162 @@ namespace dataproduct.api.Repositories.NM.LC
             return await GetByPhieuAsync(idPhieu);
         }
 
+        // ─── Layout riêng phiếu (right-click Xóa/Thêm ở TabXuatCapCoc.tsx) ──────────────────
+        // Xem LC_XuatCapPhieuLayout — mỗi phiếu giữ tập Chi tiết hiển thị RIÊNG, xoá ở đây KHÔNG
+        // đụng tới phiếu khác, chỉ phiếu tạo SAU mới kế thừa (qua EnsurePhieuLayoutAsync).
+
+        public async Task<List<LcXuatCapSlotDto>> RemoveChiTietFromLayoutAsync(Guid idPhieu, int idDanhMucChiTiet)
+        {
+            await GetEditablePhieuAsync(idPhieu);
+
+            if (await SlotHasRealDataAsync(idPhieu, idDanhMucChiTiet))
+                throw new InvalidOperationException("Ô này đã có dữ liệu — không thể xoá khỏi phiếu. Xoá dữ liệu/gỡ gán trước.");
+
+            var layoutRow = await _context.LC_XuatCapPhieuLayout
+                .FirstOrDefaultAsync(x => x.IDPhieu == idPhieu && x.ID_DanhMucChiTiet == idDanhMucChiTiet);
+            if (layoutRow != null)
+            {
+                _context.LC_XuatCapPhieuLayout.Remove(layoutRow);
+                await _context.SaveChangesAsync();
+            }
+            return await GetByPhieuAsync(idPhieu);
+        }
+
+        public async Task<List<LcXuatCapSlotDto>> RemoveNoiNhanFromLayoutAsync(Guid idPhieu, int idNoiNhan)
+        {
+            await GetEditablePhieuAsync(idPhieu);
+
+            var chiTietIds = await _context.LC_XuatCapDanhMucChiTiet.AsNoTracking()
+                .Where(c => c.ID_NoiNhan == idNoiNhan).Select(c => c.ID).ToListAsync();
+            await RemoveChiTietIdsFromLayoutAsync(idPhieu, chiTietIds);
+            return await GetByPhieuAsync(idPhieu);
+        }
+
+        public async Task<List<LcXuatCapSlotDto>> RemoveLoaiCocFromLayoutAsync(Guid idPhieu, int idCum, int idLoaiCoc)
+        {
+            await GetEditablePhieuAsync(idPhieu);
+
+            var noiNhanIds = await _context.LC_XuatCapDanhMucCum.AsNoTracking()
+                .Where(n => !n.IsDelete && n.ID_Cum == idCum && n.ID_LoaiCoc == idLoaiCoc)
+                .Select(n => n.ID).ToListAsync();
+            var chiTietIds = await _context.LC_XuatCapDanhMucChiTiet.AsNoTracking()
+                .Where(c => noiNhanIds.Contains(c.ID_NoiNhan)).Select(c => c.ID).ToListAsync();
+            await RemoveChiTietIdsFromLayoutAsync(idPhieu, chiTietIds);
+            return await GetByPhieuAsync(idPhieu);
+        }
+
+        public async Task<List<LcXuatCapSlotDto>> AddChiTietToLayoutAsync(Guid idPhieu, int idDanhMucChiTiet)
+        {
+            await GetEditablePhieuAsync(idPhieu);
+
+            var exists = await _context.LC_XuatCapDanhMucChiTiet.AnyAsync(c => c.ID == idDanhMucChiTiet && !c.IsDelete);
+            if (!exists) throw new InvalidOperationException("Không tìm thấy Chi tiết trong danh mục Cấp cốc.");
+
+            var already = await _context.LC_XuatCapPhieuLayout
+                .AnyAsync(x => x.IDPhieu == idPhieu && x.ID_DanhMucChiTiet == idDanhMucChiTiet);
+            if (!already)
+            {
+                _context.LC_XuatCapPhieuLayout.Add(new LC_XuatCapPhieuLayout
+                {
+                    IDPhieu = idPhieu,
+                    ID_DanhMucChiTiet = idDanhMucChiTiet,
+                    NgayTao = DateTime.Now,
+                });
+                await _context.SaveChangesAsync();
+            }
+            return await GetByPhieuAsync(idPhieu);
+        }
+
+        public async Task<List<LcXuatCapSlotDto>> AddNoiNhanToLayoutAsync(Guid idPhieu, int idNoiNhan)
+        {
+            await GetEditablePhieuAsync(idPhieu);
+
+            var chiTietIds = await _context.LC_XuatCapDanhMucChiTiet.AsNoTracking()
+                .Where(c => !c.IsDelete && c.ID_NoiNhan == idNoiNhan).Select(c => c.ID).ToListAsync();
+            foreach (var idCt in chiTietIds)
+            {
+                var already = await _context.LC_XuatCapPhieuLayout.AnyAsync(x => x.IDPhieu == idPhieu && x.ID_DanhMucChiTiet == idCt);
+                if (!already)
+                    _context.LC_XuatCapPhieuLayout.Add(new LC_XuatCapPhieuLayout { IDPhieu = idPhieu, ID_DanhMucChiTiet = idCt, NgayTao = DateTime.Now });
+            }
+            await _context.SaveChangesAsync();
+            return await GetByPhieuAsync(idPhieu);
+        }
+
         // ─── Helpers ─────────────────────────────────────────────────────────────────────
+
+        // Lazy-copy layout cho 1 phiếu: nếu phiếu CHƯA có dòng nào trong LC_XuatCapPhieuLayout,
+        // khởi tạo bằng cách copy tập ID_DanhMucChiTiet từ PHIẾU GẦN NHẤT TRƯỚC ĐÓ (cùng Scope, so
+        // theo NgaySX+Ca — KHÔNG quan tâm phiếu đó đã chốt/khóa hay chưa, lọc bỏ Chi tiết đã bị
+        // xoá khỏi danh mục). Nếu không tìm được phiếu nào trước đó (phiếu đầu tiên của Scope) →
+        // lấy toàn bộ Chi tiết hiện có trong danh mục (= hành vi cũ). KHÔNG tự merge Chi tiết MỚI
+        // được thêm vào danh mục sau khi phiếu liền trước đã khởi tạo — đúng ý người dùng "phiếu
+        // tạo sau lấy ĐÚNG layout phiếu trước đó", Chi tiết mới muốn vào phiếu nào phải right-click
+        // "Thêm con" ở phiếu đó (AddChiTietToLayoutAsync), từ đó mới lan tiếp cho phiếu sau nữa.
+        private async Task<HashSet<int>> EnsurePhieuLayoutAsync(Guid idPhieu, int scope, DateOnly? ngaySX, int? ca)
+        {
+            var existing = await _context.LC_XuatCapPhieuLayout.AsNoTracking()
+                .Where(x => x.IDPhieu == idPhieu).Select(x => x.ID_DanhMucChiTiet).ToListAsync();
+            if (existing.Count > 0) return existing.ToHashSet();
+
+            var validChiTietIds = await _context.LC_XuatCapDanhMucChiTiet.AsNoTracking()
+                .Where(c => !c.IsDelete && _context.LC_XuatCapDanhMucCum.Any(n => n.ID == c.ID_NoiNhan && !n.IsDelete && n.Scope == scope))
+                .Select(c => c.ID)
+                .ToListAsync();
+
+            var baseSet = validChiTietIds.ToHashSet(); // mặc định: phiếu đầu tiên của Scope
+
+            if (ngaySX != null && ca != null)
+            {
+                var prevIdPhieu = await _context.BmPhieus.AsNoTracking()
+                    .Where(p => p.Scope == scope && p.Idphieu != idPhieu
+                        && (p.NgaySX < ngaySX || (p.NgaySX == ngaySX && p.Ca < ca))
+                        && _context.LC_XuatCapPhieuLayout.Any(l => l.IDPhieu == p.Idphieu))
+                    .OrderByDescending(p => p.NgaySX).ThenByDescending(p => p.Ca)
+                    .Select(p => (Guid?)p.Idphieu)
+                    .FirstOrDefaultAsync();
+
+                if (prevIdPhieu != null)
+                {
+                    var prevSet = await _context.LC_XuatCapPhieuLayout.AsNoTracking()
+                        .Where(x => x.IDPhieu == prevIdPhieu.Value).Select(x => x.ID_DanhMucChiTiet).ToListAsync();
+                    baseSet = prevSet.Where(validChiTietIds.Contains).ToHashSet();
+                }
+            }
+
+            _context.LC_XuatCapPhieuLayout.AddRange(baseSet.Select(id => new LC_XuatCapPhieuLayout
+            {
+                IDPhieu = idPhieu,
+                ID_DanhMucChiTiet = id,
+                NgayTao = DateTime.Now,
+            }));
+            await _context.SaveChangesAsync();
+            return baseSet;
+        }
+
+        private async Task<bool> SlotHasRealDataAsync(Guid idPhieu, int idDanhMucChiTiet)
+        {
+            var slot = await _context.LC_XuatCap
+                .FirstOrDefaultAsync(x => x.IDPhieu == idPhieu && x.ID_DanhMucChiTiet == idDanhMucChiTiet);
+            if (slot == null) return false;
+            if (slot.KhoiLuongAm != null || slot.DoAm != null || slot.TyKhoi != null || !string.IsNullOrWhiteSpace(slot.GhiChu))
+                return true;
+            return await _context.LC_XuatCapNguon.AnyAsync(n => n.ID_XuatCap == slot.ID);
+        }
+
+        // Xoá hàng loạt Chi tiết khỏi layout của 1 phiếu — BỎ QUA (giữ lại) Chi tiết đã có dữ liệu
+        // thật, chỉ xoá các Chi tiết còn trống (dùng chung cho xoá theo Nơi nhận/Loại cốc).
+        private async Task RemoveChiTietIdsFromLayoutAsync(Guid idPhieu, List<int> chiTietIds)
+        {
+            foreach (var idCt in chiTietIds)
+            {
+                if (await SlotHasRealDataAsync(idPhieu, idCt)) continue;
+                var layoutRow = await _context.LC_XuatCapPhieuLayout
+                    .FirstOrDefaultAsync(x => x.IDPhieu == idPhieu && x.ID_DanhMucChiTiet == idCt);
+                if (layoutRow != null) _context.LC_XuatCapPhieuLayout.Remove(layoutRow);
+            }
+            await _context.SaveChangesAsync();
+        }
 
         private async Task<BmPhieu> GetEditablePhieuAsync(Guid idPhieu)
         {

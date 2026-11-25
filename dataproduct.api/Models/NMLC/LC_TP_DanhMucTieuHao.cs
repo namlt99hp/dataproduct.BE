@@ -6,6 +6,9 @@ namespace dataproduct.api.Models.NMLC
 
         public string Ten { get; set; } = string.Empty;
 
+        // NULL = dùng chung TP1+TP2; 1/2 = chỉ riêng scope đó (vd "Điện dùng cho dự án" TP2 only)
+        public int? Scope { get; set; }
+
         // -> LC_TP_NhomTieuHao.Id (null = chưa phân nhóm)
         public int? NhomId { get; set; }
 

@@ -17,6 +17,9 @@ namespace dataproduct.api.Services.NM.LC
         public Task<List<LcCumThapDto>> GetListAsync(int? scope)
             => _repo.GetListAsync(scope);
 
+        public Task<dataproduct.api.DTOs.PagedResult<LcCumThapDto>> SearchPagedAsync(LcDanhMucSearchRequest request)
+            => _repo.SearchPagedAsync(request);
+
         public Task<LC_CumThap?> GetByIdAsync(int id)
             => _repo.GetByIdAsync(id);
 

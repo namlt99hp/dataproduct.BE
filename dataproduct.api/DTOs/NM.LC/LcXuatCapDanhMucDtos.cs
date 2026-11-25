@@ -14,6 +14,21 @@ namespace dataproduct.api.DTOs.NM.LC
         public string? TenLoaiNhan { get; set; }
     }
 
+    public class LcXuatCapNhomTongHopDto
+    {
+        public int Id { get; set; }
+        public int Scope { get; set; }
+        public string Ma { get; set; } = string.Empty;
+        public string Ten { get; set; } = string.Empty;
+    }
+
+    public class SaveLcXuatCapNhomTongHopDto
+    {
+        public int Scope { get; set; }
+        public string Ma { get; set; } = string.Empty;
+        public string Ten { get; set; } = string.Empty;
+    }
+
     public class LcXuatCapDanhMucCumDto
     {
         public int Id { get; set; }
@@ -27,11 +42,13 @@ namespace dataproduct.api.DTOs.NM.LC
         public int IdLoaiCoc { get; set; }
         public string TenLoaiCoc { get; set; } = string.Empty;
         public string NhomTongHop { get; set; } = string.Empty;
+        public string NhomBaoCao { get; set; } = "KHONG_TONG_HOP";
         public int? IdPhongBan { get; set; }
         public string? TenPhongBan { get; set; } // resolved từ PRODUCTDATA.Tbl_PhongBan, chỉ hiển thị
         // FK logic LC_TP_CumSanXuat.Id — cụm SẢN XUẤT (1,2,5/3,4...), NULL = dùng chung 2 cụm.
         // KHÁC IdCum (cụm "nơi nhận" ở trên) — xem LC_SanLuongCocRepository.
         public int? IdCumSanXuat { get; set; }
+        public string CheDoSanLuong { get; set; } = "CHUA_CAU_HINH";
         public DateTime NgayTao { get; set; }
         public List<LcXuatCapDanhMucChiTietDto> ChiTiet { get; set; } = new();
     }
@@ -45,8 +62,10 @@ namespace dataproduct.api.DTOs.NM.LC
         public string NoiNhan { get; set; } = string.Empty;
         public int IdLoaiCoc { get; set; }
         public string NhomTongHop { get; set; } = string.Empty;
+        public string NhomBaoCao { get; set; } = "KHONG_TONG_HOP";
         public int? IdPhongBan { get; set; }
         public int? IdCumSanXuat { get; set; }
+        public string CheDoSanLuong { get; set; } = "CHUA_CAU_HINH";
     }
 
     public class UpdateLcXuatCapDanhMucCumDto : CreateLcXuatCapDanhMucCumDto

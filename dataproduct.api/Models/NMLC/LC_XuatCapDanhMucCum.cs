@@ -26,13 +26,19 @@ namespace dataproduct.api.Models.NMLC
 
         public string NoiNhan { get; set; } = string.Empty; // vd 'LG1-CDQ', 'Cốc xả bãi' (đổi tên từ TenCum)
 
-        // FK logic LC_TP_CumSanXuat.Id — cụm SẢN XUẤT (1,2,5/3,4...), NULL = dùng chung 2 cụm.
-        // KHÁC ID_Cum (cụm "nơi nhận" của Cấp cốc) — xem SECTION 21/26 migration.
+        // Chỉ dùng khi CheDoSanLuong = THEO_CUM; KHÁC ID_Cum (cụm nơi nhận Cấp cốc).
         public int? ID_CumSanXuat { get; set; }
+
+        // CHUA_CAU_HINH | KHONG_TINH | PHAN_BO | THEO_CUM.
+        public string CheDoSanLuong { get; set; } = "CHUA_CAU_HINH";
 
         public int ID_LoaiCoc { get; set; } // FK logic LC_XuatCapLoaiCoc.ID (đổi từ text tự do)
 
         public string NhomTongHop { get; set; } = string.Empty;
+
+        // Nhóm báo cáo TP1 cốc 10-80mm: KHONG_TONG_HOP | NMLG1 | KHO | NMLG2 | XUAT_BAN.
+        // Khác NhomTongHop (ranh giới ô gộp Trong ca/Lũy kế của bảng chi tiết).
+        public string NhomBaoCao { get; set; } = "KHONG_TONG_HOP";
 
         public int? ID_PhongBan { get; set; } // tham khảo phụ — xem comment trên
 

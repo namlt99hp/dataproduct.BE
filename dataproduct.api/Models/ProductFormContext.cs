@@ -155,10 +155,12 @@ public partial class ProductFormContext : DbContext
     public virtual DbSet<LC_XuatCap> LC_XuatCap { get; set; }
     public virtual DbSet<LC_XuatCapNguon> LC_XuatCapNguon { get; set; }
     public virtual DbSet<LC_XuatCapDanhMucCum> LC_XuatCapDanhMucCum { get; set; }
+    public virtual DbSet<LC_XuatCapNhomTongHop> LC_XuatCapNhomTongHop { get; set; }
     public virtual DbSet<LC_XuatCapDanhMucChiTiet> LC_XuatCapDanhMucChiTiet { get; set; }
     public virtual DbSet<LC_XuatCapCum> LC_XuatCapCum { get; set; }
     public virtual DbSet<LC_XuatCapLoaiCoc> LC_XuatCapLoaiCoc { get; set; }
     public virtual DbSet<LC_XuatCapLoaiNhan> LC_XuatCapLoaiNhan { get; set; }
+    public virtual DbSet<LC_XuatCapPhieuLayout> LC_XuatCapPhieuLayout { get; set; }
     public virtual DbSet<LG_PB_Map_NvlCVH_LoCao> LG_PB_Map_NvlCVH_LoCao { get; set; }
 
     // NM.NL — kết quả SP, không có PK
@@ -1099,6 +1101,7 @@ public partial class ProductFormContext : DbContext
             entity.Property(e => e.LoaiLieu).HasMaxLength(10);
             entity.Property(e => e.TenNhapLieu).HasMaxLength(50);
             entity.Property(e => e.CongThuc).HasMaxLength(1000);
+            entity.Property(e => e.CheDoSanLuong).HasMaxLength(20);
         });
         modelBuilder.Entity<LC_XuatCap>(entity =>
         {
@@ -1128,11 +1131,19 @@ public partial class ProductFormContext : DbContext
             entity.Property(e => e.TenCan).HasMaxLength(100);
             entity.Property(e => e.NoiNhan).HasMaxLength(100);
             entity.Property(e => e.NhomTongHop).HasMaxLength(60);
+            entity.Property(e => e.NhomBaoCao).HasMaxLength(30);
+            entity.Property(e => e.CheDoSanLuong).HasMaxLength(20);
         });
         modelBuilder.Entity<LC_XuatCapDanhMucChiTiet>(entity =>
         {
             entity.ToTable("LC_XuatCapDanhMucChiTiet");
             entity.Property(e => e.ChiTietLo).HasMaxLength(50);
+        });
+        modelBuilder.Entity<LC_XuatCapNhomTongHop>(entity =>
+        {
+            entity.ToTable("LC_XuatCapNhomTongHop");
+            entity.Property(e => e.Ma).HasMaxLength(60);
+            entity.Property(e => e.Ten).HasMaxLength(100);
         });
         modelBuilder.Entity<LC_XuatCapCum>(entity =>
         {

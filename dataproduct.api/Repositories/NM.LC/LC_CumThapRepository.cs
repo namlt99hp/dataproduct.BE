@@ -32,6 +32,25 @@ namespace dataproduct.api.Repositories.NM.LC
                 .ToListAsync();
         }
 
+        public async Task<dataproduct.api.DTOs.PagedResult<LcCumThapDto>> SearchPagedAsync(LcDanhMucSearchRequest request)
+        {
+            var page = Math.Max(1, request.Page);
+            var pageSize = Math.Clamp(request.PageSize, 1, 200);
+            var query = _context.LC_CumThap.AsNoTracking()
+                .Where(x => !x.IsDelete && (request.Scope == null || x.Scope == request.Scope));
+            if (!string.IsNullOrWhiteSpace(request.SearchText))
+            {
+                var key = request.SearchText.Trim();
+                query = query.Where(x => x.Ma.Contains(key) || (x.Ten != null && x.Ten.Contains(key)));
+            }
+            var total = await query.CountAsync();
+            var data = await query.OrderByDescending(x => x.NgayTao).ThenByDescending(x => x.ID)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(x => new LcCumThapDto { Id = x.ID, Scope = x.Scope, Ma = x.Ma, Ten = x.Ten, ThuTu = x.ThuTu, NgayTao = x.NgayTao })
+                .ToListAsync();
+            return new dataproduct.api.DTOs.PagedResult<LcCumThapDto> { Data = data, TotalRecords = total, Page = page, PageSize = pageSize };
+        }
+
         public async Task<LC_CumThap?> GetByIdAsync(int id)
             => await _context.LC_CumThap.FirstOrDefaultAsync(x => x.ID == id && !x.IsDelete);
 

@@ -122,6 +122,16 @@ namespace dataproduct.api.Services.NMLC
             return list.Select(ToDto).ToList();
         }
 
+        public async Task<dataproduct.api.DTOs.PagedResult<BuiCocNoiNhanDto>> SearchBuiCocNoiNhanPagedAsync(string? searchText, int page, int pageSize)
+        {
+            var result = await _repo.SearchBuiCocNoiNhanPagedAsync(searchText, page, pageSize);
+            return new dataproduct.api.DTOs.PagedResult<BuiCocNoiNhanDto>
+            {
+                Data = result.Data.Select(ToDto).ToList(), TotalRecords = result.TotalRecords,
+                Page = result.Page, PageSize = result.PageSize,
+            };
+        }
+
         public async Task<BuiCocNoiNhanDto?> GetBuiCocNoiNhanByIdAsync(int id)
         {
             var entity = await _repo.GetBuiCocNoiNhanByIdAsync(id);
@@ -156,7 +166,8 @@ namespace dataproduct.api.Services.NMLC
         {
             Id = e.Id,
             Ten = e.Ten,
-            ThuTu = e.ThuTu
+            ThuTu = e.ThuTu,
+            NgayTao = e.NgayTao
         };
 
         // ─── Tab Bụi cốc — API by-phieu riêng, TP1 only, xem LC_ThanhPhamRepository ───
@@ -457,14 +468,15 @@ namespace dataproduct.api.Services.NMLC
 
         // ─── Tiêu hao ───
 
-        public async Task<List<DanhMucTieuHaoDto>> GetDanhMucTieuHaoAsync()
+        public async Task<List<DanhMucTieuHaoDto>> GetDanhMucTieuHaoAsync(int scope)
         {
-            var list = await _repo.GetDanhMucTieuHaoAsync();
+            var list = await _repo.GetDanhMucTieuHaoAsync(scope);
             var tenNhom = (await _repo.GetNhomTieuHaoAsync()).ToDictionary(n => n.Id, n => n.Ten);
             return list.Select(x => new DanhMucTieuHaoDto
             {
                 Id = x.Id,
                 Ten = x.Ten,
+                Scope = x.Scope,
                 NhomId = x.NhomId,
                 TenNhom = x.NhomId.HasValue && tenNhom.TryGetValue(x.NhomId.Value, out var t) ? t : null,
                 DonVi = x.DonVi,
@@ -492,6 +504,7 @@ namespace dataproduct.api.Services.NMLC
                 throw new InvalidOperationException(
                     $"Hạng mục không tồn tại trong danh mục: {string.Join(", ", khongTonTai)}.");
 
+            // LuyKe/TieuHaoTrenTan do repo tự tính (CALCULATED) — bỏ qua giá trị client gửi nếu có.
             var saved = await _repo.ReplaceTieuHaoAsync(phieuId, scope, items.Select(d => new LC_TP_TieuHao
             {
                 HangMucId = d.HangMucId,
@@ -499,8 +512,6 @@ namespace dataproduct.api.Services.NMLC
                 ChiSoCuoiCa = d.ChiSoCuoiCa,
                 TrongCa = d.TrongCa,
                 TongNhaMay = d.TongNhaMay,
-                LuyKe = d.LuyKe,
-                TieuHaoTrenTan = d.TieuHaoTrenTan
             }).ToList());
             return saved.Select(ToDto).ToList();
         }

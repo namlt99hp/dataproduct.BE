@@ -22,6 +22,10 @@ namespace dataproduct.api.Controllers.NM.LC
             return Ok(result);
         }
 
+        [HttpGet("search")]
+        public async Task<IActionResult> Search([FromQuery] LcDanhMucSearchRequest request)
+            => Ok(await _service.SearchPagedAsync(request));
+
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {

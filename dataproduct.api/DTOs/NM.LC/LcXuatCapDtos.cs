@@ -29,10 +29,12 @@ namespace dataproduct.api.DTOs.NM.LC
         public string? ChiTietLo { get; set; }
         public string LoaiCoc { get; set; } = string.Empty;
         public string NhomTongHop { get; set; } = string.Empty; // khoá nhóm Trong ca/Lũy kế — các slot cùng nhóm hiển thị TrongCa/LuyKe giống nhau (giống merge cell Excel)
+        public string NhomBaoCao { get; set; } = "KHONG_TONG_HOP";
         public int? IdPhongBan { get; set; } // tham khảo phụ, KHÔNG dùng để nhóm chính
         public string? TenPhongBan { get; set; }
         public int? IdDanhMucCum { get; set; } // khoá Nơi nhận (LC_XuatCapDanhMucCum.ID) — FE dùng để nhóm theo Nơi nhận
         public int? IdCum { get; set; } // khoá Cụm THẬT (LC_XuatCapCum.ID) — FE dùng để render Card ngoài cùng
+        public int? IdLoaiCoc { get; set; } // khoá Loại cốc (LC_XuatCapLoaiCoc.ID) — FE dùng cho right-click "Xóa cả khối Loại cốc"
         public string? MaCum { get; set; }
         public string? TenCum { get; set; } // vd 'Cụm 1,2,3,4'
         public int? IdLoaiNhan { get; set; } // chỉ có ở Chi tiết mang biến thể CDQ/ƯỚT/TN/Xả bãi/Cốc ướt/Xả ôtô riêng
@@ -44,6 +46,8 @@ namespace dataproduct.api.DTOs.NM.LC
         public decimal? KLQuyKho { get; set; } // F16, BE tính
         public decimal? TrongCa { get; set; }  // F17, BE tính (SUM theo NhomTongHop)
         public decimal? LuyKe { get; set; }    // BE tính (TrongCa + lũy kế phiếu liền trước)
+        public decimal? NhomBaoCaoTrongCa { get; set; }
+        public decimal? NhomBaoCaoLuyKe { get; set; }
         public string? GhiChu { get; set; }
 
         public List<LcXuatCapNguonDto> Nguon { get; set; } = new();

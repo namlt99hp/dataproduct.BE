@@ -11,6 +11,11 @@ namespace dataproduct.api.Models.NMLC
 
         public int HangMucId { get; set; }
 
+        // Denormalize từ BmPhieu — dùng để tính Lũy kế theo mốc Ca1/ngày1 (quy ước chung module)
+        public DateOnly? NgaySX { get; set; }
+
+        public int? Ca { get; set; }
+
         public decimal? ChiSoDauCa { get; set; }
 
         public decimal? ChiSoCuoiCa { get; set; }

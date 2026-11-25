@@ -23,6 +23,10 @@ namespace dataproduct.api.Controllers.NM.LC
             return Ok(await _service.GetCumListAsync(scope));
         }
 
+        [HttpGet("cum/search")]
+        public async Task<IActionResult> SearchCum([FromQuery] LcDanhMucSearchRequest request)
+            => Ok(await _service.SearchCumPagedAsync(request));
+
         [HttpGet("phongban-options")]
         public async Task<IActionResult> GetPhongBanOptions()
         {
@@ -46,6 +50,21 @@ namespace dataproduct.api.Controllers.NM.LC
         {
             return Ok(await _service.GetLoaiNhanOptionsAsync());
         }
+
+        [HttpGet("nhom-tong-hop-options")]
+        public async Task<IActionResult> GetNhomTongHopOptions([FromQuery] int scope)
+            => Ok(await _service.GetNhomTongHopOptionsAsync(scope));
+
+        [HttpPost("nhom-tong-hop")]
+        public async Task<IActionResult> AddNhomTongHop([FromBody] SaveLcXuatCapNhomTongHopDto dto)
+        {
+            var (result, error) = await _service.AddNhomTongHopAsync(dto);
+            return error != null ? BadRequest(new { message = error }) : Ok(result);
+        }
+
+        [HttpDelete("nhom-tong-hop/{id}")]
+        public async Task<IActionResult> DeleteNhomTongHop(int id)
+            => await _service.DeleteNhomTongHopAsync(id) ? Ok() : Conflict(new { message = "Không thể xóa nhóm đang được Nơi nhận sử dụng." });
 
         [HttpPost("cum")]
         public async Task<IActionResult> AddCum([FromBody] CreateLcXuatCapDanhMucCumDto dto)

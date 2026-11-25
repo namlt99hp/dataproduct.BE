@@ -9,6 +9,7 @@ namespace dataproduct.api.DTOs.NMLC
         public int Id { get; set; }
         public string Ten { get; set; } = string.Empty;
         public byte? ThuTu { get; set; }
+        public DateTime NgayTao { get; set; }
     }
 
     public class BuiCocNoiNhanSaveDto

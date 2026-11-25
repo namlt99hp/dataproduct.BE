@@ -216,6 +216,10 @@ namespace dataproduct.api.Controllers.NMLC
             return Ok(await _service.GetAllBuiCocNoiNhanAsync());
         }
 
+        [HttpGet("bui-coc-noi-nhan/search")]
+        public async Task<IActionResult> SearchBuiCocNoiNhan([FromQuery] string? searchText, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+            => Ok(await _service.SearchBuiCocNoiNhanPagedAsync(searchText, page, pageSize));
+
         [HttpGet("bui-coc-noi-nhan/{id}")]
         public async Task<IActionResult> GetBuiCocNoiNhanById(int id)
         {
@@ -520,9 +524,9 @@ namespace dataproduct.api.Controllers.NMLC
         // =====================================================
 
         [HttpGet("danh-muc-tieu-hao")]
-        public async Task<IActionResult> GetDanhMucTieuHao()
+        public async Task<IActionResult> GetDanhMucTieuHao([FromQuery] int scope)
         {
-            return Ok(await _service.GetDanhMucTieuHaoAsync());
+            return Ok(await _service.GetDanhMucTieuHaoAsync(scope));
         }
 
         [HttpGet("tieu-hao")]

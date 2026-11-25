@@ -11,8 +11,8 @@ namespace dataproduct.api.Repositories.NM.LC
 
         // Đọc trực tiếp bảng quan hệ (LC_TP_DapCoc/LC_TP_CocChuyenNhaSang) — KHÔNG qua
         // BmPhieu.DataJson. "Sản lượng cốc" KHÔNG lưu bảng riêng — tính lại live mỗi lần gọi,
-        // từ Dập cốc (chính tab này) + Cốc tồn silo + Cấp cốc (2 module khác, qua ID_CumSanXuat
-        // gắn trên LC_SiloTon/LC_XuatCapDanhMucCum — NULL = dùng chung 2 cụm).
+        // từ Dập cốc (chính tab này) + Cốc tồn silo + Cấp cốc (2 module khác, theo CheDoSanLuong
+        // cấu hình ở danh mục LC_SiloTon/LC_XuatCapDanhMucCum).
         Task<SanLuongCocTabDto> GetTabAsync(Guid idPhieu);
 
         Task<SanLuongCocTabDto> SaveTabAsync(Guid idPhieu, SanLuongCocTabSaveDto dto);

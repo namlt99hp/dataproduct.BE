@@ -10,23 +10,14 @@ namespace dataproduct.api.Repositories.NM.LC
     // TP2.xlsx dòng 178-191). Dập cốc + Cốc chuyển qua X.NL,TP2 là bảng NHẬP TAY bình thường.
     // "Sản lượng cốc" KHÔNG lưu bảng riêng — tính lại mỗi lần Get/Save theo cân bằng khối
     // lượng: SảnLượng(cụm) = [Σ dùng-chung × tỉ lệ cụm] + [Σ riêng-cụm], với:
-    //   - "dùng chung"/"riêng cụm" lấy từ ID_CumSanXuat gắn trên LC_SiloTon (Δ tồn silo) và
-    //     LC_XuatCapDanhMucCum (Σ xuất đi) — NULL = dùng chung, có giá trị = riêng 1 cụm.
+    //   - quy tắc lấy nguồn từ CheDoSanLuong trên LC_SiloTon/LC_XuatCapDanhMucCum:
+    //     KHONG_TINH/CHUA_CAU_HINH = bỏ qua, PHAN_BO = chia theo tỷ lệ dập, THEO_CUM = cộng thẳng.
     //   - tỉ lệ cụm = LC_TP_DapCoc.KhoiLuongCocTrongCa (Tháp dập + CDQ) của cụm / tổng.
     //   - Bụi cốc KHÔNG có số hạng tồn silo (Excel gốc không dùng), chỉ từ Cấp cốc.
     //   - Cốc chuyển qua X.NL,TP2 (CHỈ Scope=1): Δ Nhà sàng 2 VÀ Nhà sàng 3 đều cộng thẳng 100%
     //     vào cụm "125" (xem ComputeSharedAndDirect — SỬA 2026-11-14, Excel K221/O221 xử lý 2 Nhà
     //     sàng không nhất quán do lỗi copy-formula, đã chuẩn hoá về cùng 1 quy tắc).
-    // LƯU Ý (CHƯA xác nhận hoàn toàn với nghiệp vụ, xem .claude/state/LuyenCoc.md): mặc định
-    // ID_CumSanXuat = NULL (dùng chung) cho MỌI silo — người dùng cần tự gán lại qua trang quản
-    // lý Silo tồn để khớp đúng Excel gốc theo từng silo cụ thể (riêng "Nhà sàng 3"/"Silo thành
-    // phẩm 2" phải gán ĐÚNG hết, không để NULL — đọc được từ K221/K222 TP1.xlsx: 2 card này cộng
-    // THẲNG 100% vào cụm "125", không chia tỉ lệ như "Nhà sàng 2"/"Silo thành phẩm 1").
-    // RIÊNG `LC_XuatCapDanhMucCum` (Σ xuất đi) đã SEED SẴN ID_CumSanXuat đúng cho TP1 (migration
-    // SECTION 25-26, UPDATE theo `LC_XuatCapCum.Ma='5'`) — không cần người dùng tự gán tay, vì
-    // ranh giới dùng-chung/riêng-cụm ở đây khớp CHÍNH XÁC ranh giới "Cụm Lò cao" (`LC_XuatCapCum`,
-    // `Ma='1234'` dùng chung, `Ma='5'` riêng cụm "125") đã có sẵn trong danh mục — không phải
-    // chọn tuỳ ý theo từng Nơi nhận như Tồn silo.
+    // Nguồn chưa cấu hình bị loại khỏi phép tính; không suy diễn dùng chung từ ID_CumSanXuat=NULL.
     public class LC_SanLuongCocRepository : ILC_SanLuongCocRepository
     {
         private readonly ProductFormContext _context;
@@ -360,9 +351,9 @@ namespace dataproduct.api.Repositories.NM.LC
                     .ToListAsync())
                 .GroupBy(x => x.IDPhieu).ToDictionary(g => g.Key, g => g.ToList());
 
-            var xuatCapCumById = await _context.LC_XuatCapDanhMucCum.AsNoTracking()
+            var xuatCapConfigById = await _context.LC_XuatCapDanhMucCum.AsNoTracking()
                 .Where(c => c.Scope == scope)
-                .ToDictionaryAsync(c => c.ID, c => c.ID_CumSanXuat);
+                .ToDictionaryAsync(c => c.ID, c => (c.CheDoSanLuong, c.ID_CumSanXuat));
 
             var xuatCapByPhieu = (await _context.LC_XuatCap.AsNoTracking()
                     .Where(x => periodPhieuIds.Contains(x.IDPhieu) && x.Scope == scope)
@@ -370,9 +361,9 @@ namespace dataproduct.api.Repositories.NM.LC
                     .ToListAsync())
                 .GroupBy(x => x.IDPhieu).ToDictionary(g => g.Key, g => g.ToList());
 
-            var siloCumById = await _context.LC_SiloTon.AsNoTracking()
+            var siloConfigById = await _context.LC_SiloTon.AsNoTracking()
                 .Where(s => s.Scope == scope && !s.IsDelete)
-                .ToDictionaryAsync(s => s.ID, s => s.ID_CumSanXuat);
+                .ToDictionaryAsync(s => s.ID, s => (s.CheDoSanLuong, s.ID_CumSanXuat));
 
             var siloTonByPhieu = (await _context.LC_SiloCocTon.AsNoTracking()
                     .Where(s => periodPhieuIds.Contains(s.IDPhieu) && s.Scope == scope)
@@ -418,8 +409,8 @@ namespace dataproduct.api.Repositories.NM.LC
                 {
                     var (shared, directByCum) = ComputeSharedAndDirect(
                         scope, loaiCoc, coTonSilo,
-                        xuatCapByPhieu.GetValueOrDefault(pid) ?? new List<XuatCapRow>(), xuatCapCumById,
-                        siloTonByPhieu.GetValueOrDefault(pid) ?? new List<SiloTonRow>(), siloCumById,
+                        xuatCapByPhieu.GetValueOrDefault(pid) ?? new List<XuatCapRow>(), xuatCapConfigById,
+                        siloTonByPhieu.GetValueOrDefault(pid) ?? new List<SiloTonRow>(), siloConfigById,
                         chuyenByPhieu.GetValueOrDefault(pid) ?? new List<ChuyenRow>(), cum125Id);
 
                     foreach (var cum in cums)
@@ -453,13 +444,15 @@ namespace dataproduct.api.Repositories.NM.LC
             return result;
         }
 
-        // Σ dùng chung (shared, ID_CumSanXuat NULL) + Σ riêng từng cụm (direct), CHO 1 PHIẾU,
+        // Chỉ lấy nguồn đã cấu hình; PHAN_BO chia theo tỷ lệ dập, THEO_CUM cộng thẳng,
+        // KHONG_TINH/CHUA_CAU_HINH bị loại khỏi sản lượng.
+        // Σ dùng chung (shared) + Σ riêng từng cụm (direct), CHO 1 PHIẾU,
         // từ Cấp cốc (Σ xuất đi) + Cốc tồn silo (Δ tồn) + Cốc chuyển qua X.NL,TP2 (TP1 only,
         // chỉ áp cho loại '10-80mm' — đúng theo công thức gốc, KHÔNG áp cho <10mm/Bụi cốc).
         private static (decimal Shared, Dictionary<int, decimal> DirectByCum) ComputeSharedAndDirect(
             int scope, string loaiCoc, bool coTonSilo,
-            List<XuatCapRow> xuatCapRows, Dictionary<int, int?> xuatCapCumById,
-            List<SiloTonRow> siloTonRows, Dictionary<int, int?> siloCumById,
+            List<XuatCapRow> xuatCapRows, Dictionary<int, (string CheDo, int? IdCum)> xuatCapConfigById,
+            List<SiloTonRow> siloTonRows, Dictionary<int, (string CheDo, int? IdCum)> siloConfigById,
             List<ChuyenRow> chuyenRows, int? cum125Id)
         {
             decimal shared = 0;
@@ -470,10 +463,11 @@ namespace dataproduct.api.Repositories.NM.LC
                 bool match = loaiCoc == "Bụi cốc" ? x.LoaiCoc.StartsWith("Bụi") : x.LoaiCoc == loaiCoc;
                 if (!match) continue;
 
-                var cumId = x.ID_DanhMucCum != null && xuatCapCumById.TryGetValue(x.ID_DanhMucCum.Value, out var c) ? c : null;
                 var gt = x.KLQuyKho ?? 0m;
-                if (cumId == null) shared += gt;
-                else direct[cumId.Value] = direct.GetValueOrDefault(cumId.Value) + gt;
+                if (x.ID_DanhMucCum == null || !xuatCapConfigById.TryGetValue(x.ID_DanhMucCum.Value, out var cfg)) continue;
+                if (cfg.CheDo == "PHAN_BO") shared += gt;
+                else if (cfg.CheDo == "THEO_CUM" && cfg.IdCum != null)
+                    direct[cfg.IdCum.Value] = direct.GetValueOrDefault(cfg.IdCum.Value) + gt;
             }
 
             if (coTonSilo)
@@ -483,9 +477,10 @@ namespace dataproduct.api.Repositories.NM.LC
                     var delta = loaiCoc == "10-80mm" ? s.ChenhLech1080 : s.ChenhLechDuoi10;
                     if (delta == null) continue;
 
-                    var cumId = siloCumById.TryGetValue(s.ID_SiloTon, out var c) ? c : null;
-                    if (cumId == null) shared += delta.Value;
-                    else direct[cumId.Value] = direct.GetValueOrDefault(cumId.Value) + delta.Value;
+                    if (!siloConfigById.TryGetValue(s.ID_SiloTon, out var cfg)) continue;
+                    if (cfg.CheDo == "PHAN_BO") shared += delta.Value;
+                    else if (cfg.CheDo == "THEO_CUM" && cfg.IdCum != null)
+                        direct[cfg.IdCum.Value] = direct.GetValueOrDefault(cfg.IdCum.Value) + delta.Value;
                 }
             }
 

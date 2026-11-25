@@ -684,6 +684,7 @@ namespace dataproduct.api.Repositories
 
         // Danh mục Nơi nhận (Bụi cốc)
         Task<List<LC_TP_BuiCocNoiNhan>> GetAllBuiCocNoiNhanAsync(bool includeDeleted = false);
+        Task<dataproduct.api.DTOs.PagedResult<LC_TP_BuiCocNoiNhan>> SearchBuiCocNoiNhanPagedAsync(string? searchText, int page, int pageSize);
         Task<LC_TP_BuiCocNoiNhan?> GetBuiCocNoiNhanByIdAsync(int id);
         Task<LC_TP_BuiCocNoiNhan> AddBuiCocNoiNhanAsync(LC_TP_BuiCocNoiNhan entity);
         Task<LC_TP_BuiCocNoiNhan?> UpdateBuiCocNoiNhanAsync(LC_TP_BuiCocNoiNhan entity);
@@ -724,7 +725,8 @@ namespace dataproduct.api.Repositories
 
         // Tiêu hao (LC_TP_TieuHao) theo phiếu; danh mục hạng mục (LC_TP_DanhMucTieuHao)
         Task<List<LC_TP_NhomTieuHao>> GetNhomTieuHaoAsync();
-        Task<List<LC_TP_DanhMucTieuHao>> GetDanhMucTieuHaoAsync();
+        // scope lọc hạng mục dùng-chung (Scope NULL) + hạng mục riêng của đúng scope đó
+        Task<List<LC_TP_DanhMucTieuHao>> GetDanhMucTieuHaoAsync(int scope);
         Task<List<LC_TP_TieuHao>> GetTieuHaoAsync(Guid phieuId, int scope);
         // Thay toàn bộ tiêu hao của phiếu + scope (transaction: xóa cũ, ghi mới)
         Task<List<LC_TP_TieuHao>> ReplaceTieuHaoAsync(Guid phieuId, int scope, IEnumerable<LC_TP_TieuHao> entities);

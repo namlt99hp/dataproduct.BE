@@ -17,9 +17,11 @@ namespace dataproduct.api.Models.NMLC
 
         public string CongThuc { get; set; } = string.Empty;
 
-        // FK logic LC_TP_CumSanXuat.Id — cụm SẢN XUẤT (1,2,5/3,4...), NULL = dùng chung 2 cụm.
-        // Phục vụ công thức "Sản lượng cốc" — xem SECTION 21/25 migration.
+        // Chỉ dùng khi CheDoSanLuong = THEO_CUM; không còn suy diễn chế độ từ NULL.
         public int? ID_CumSanXuat { get; set; }
+
+        // CHUA_CAU_HINH | KHONG_TINH | PHAN_BO | THEO_CUM.
+        public string CheDoSanLuong { get; set; } = "CHUA_CAU_HINH";
 
         public bool IsDelete { get; set; }
 

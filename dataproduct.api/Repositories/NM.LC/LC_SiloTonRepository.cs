@@ -28,10 +28,32 @@ namespace dataproduct.api.Repositories.NM.LC
                     TenNhapLieu = x.TenNhapLieu,
                     CongThuc = x.CongThuc,
                     IdCumSanXuat = x.ID_CumSanXuat,
+                    CheDoSanLuong = x.CheDoSanLuong,
                     NgayTao = x.NgayTao,
                 })
                 .AsNoTracking()
                 .ToListAsync();
+        }
+
+        public async Task<dataproduct.api.DTOs.PagedResult<LcSiloTonDto>> SearchPagedAsync(LcDanhMucSearchRequest request)
+        {
+            var page = Math.Max(1, request.Page);
+            var pageSize = Math.Clamp(request.PageSize, 1, 200);
+            var query = _context.LC_SiloTon.AsNoTracking()
+                .Where(x => !x.IsDelete && (request.Scope == null || x.Scope == request.Scope));
+            if (!string.IsNullOrWhiteSpace(request.LoaiLieu)) query = query.Where(x => x.LoaiLieu == request.LoaiLieu);
+            if (!string.IsNullOrWhiteSpace(request.CheDoSanLuong)) query = query.Where(x => x.CheDoSanLuong == request.CheDoSanLuong);
+            if (!string.IsNullOrWhiteSpace(request.SearchText))
+            {
+                var key = request.SearchText.Trim();
+                query = query.Where(x => x.TenSilo.Contains(key) || x.TenNhapLieu.Contains(key));
+            }
+            var total = await query.CountAsync();
+            var data = await query.OrderByDescending(x => x.NgayTao).ThenByDescending(x => x.ID)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(x => new LcSiloTonDto { Id = x.ID, Scope = x.Scope, TenSilo = x.TenSilo, LoaiLieu = x.LoaiLieu, TenNhapLieu = x.TenNhapLieu, CongThuc = x.CongThuc, IdCumSanXuat = x.ID_CumSanXuat, CheDoSanLuong = x.CheDoSanLuong, NgayTao = x.NgayTao })
+                .ToListAsync();
+            return new dataproduct.api.DTOs.PagedResult<LcSiloTonDto> { Data = data, TotalRecords = total, Page = page, PageSize = pageSize };
         }
 
         public async Task<LC_SiloTon?> GetByIdAsync(int id)
@@ -65,6 +87,7 @@ namespace dataproduct.api.Repositories.NM.LC
             existing.TenNhapLieu = entity.TenNhapLieu;
             existing.CongThuc = entity.CongThuc;
             existing.ID_CumSanXuat = entity.ID_CumSanXuat;
+            existing.CheDoSanLuong = entity.CheDoSanLuong;
 
             await _context.SaveChangesAsync();
             return existing;

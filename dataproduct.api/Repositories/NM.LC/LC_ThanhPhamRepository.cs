@@ -2,6 +2,7 @@ using dataproduct.api.DTOs.NMLC;
 using dataproduct.api.Models;
 using dataproduct.api.Models.NMLC;
 using dataproduct.api.Repositories;
+using dataproduct.api.Repositories.NM.LC;
 using dataproduct.api.Utils;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,10 +11,12 @@ namespace dataproduct.api.Repositories.NMLC
     public class LC_ThanhPhamRepository : ILC_ThanhPhamRepository
     {
         private readonly ProductFormContext _context;
+        private readonly ILC_SanLuongCocRepository _sanLuongCocRepo;
 
-        public LC_ThanhPhamRepository(ProductFormContext context)
+        public LC_ThanhPhamRepository(ProductFormContext context, ILC_SanLuongCocRepository sanLuongCocRepo)
         {
             _context = context;
+            _sanLuongCocRepo = sanLuongCocRepo;
         }
 
         // ─── Cụm tháp (LC_CumThap) ───
@@ -549,6 +552,22 @@ namespace dataproduct.api.Repositories.NMLC
             return await query.OrderBy(x => x.ThuTu ?? byte.MaxValue).ThenBy(x => x.Id).ToListAsync();
         }
 
+        public async Task<dataproduct.api.DTOs.PagedResult<LC_TP_BuiCocNoiNhan>> SearchBuiCocNoiNhanPagedAsync(string? searchText, int page, int pageSize)
+        {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 200);
+            var query = _context.LC_TP_BuiCocNoiNhan.AsNoTracking().Where(x => !x.IsDelete);
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var key = searchText.Trim();
+                query = query.Where(x => x.Ten.Contains(key));
+            }
+            var total = await query.CountAsync();
+            var rows = await query.OrderByDescending(x => x.NgayTao).ThenByDescending(x => x.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return new dataproduct.api.DTOs.PagedResult<LC_TP_BuiCocNoiNhan> { Data = rows, TotalRecords = total, Page = page, PageSize = pageSize };
+        }
+
         public async Task<LC_TP_BuiCocNoiNhan?> GetBuiCocNoiNhanByIdAsync(int id)
         {
             return await _context.LC_TP_BuiCocNoiNhan.AsNoTracking()
@@ -980,11 +999,11 @@ namespace dataproduct.api.Repositories.NMLC
             return await _context.LC_TP_NhomTieuHao.AsNoTracking().OrderBy(x => x.Id).ToListAsync();
         }
 
-        public async Task<List<LC_TP_DanhMucTieuHao>> GetDanhMucTieuHaoAsync()
+        public async Task<List<LC_TP_DanhMucTieuHao>> GetDanhMucTieuHaoAsync(int scope)
         {
             return await _context.LC_TP_DanhMucTieuHao
                 .AsNoTracking()
-                .Where(x => !x.IsDelete)
+                .Where(x => !x.IsDelete && (x.Scope == null || x.Scope == scope))
                 .OrderBy(x => x.ThuTu).ThenBy(x => x.Id)
                 .ToListAsync();
         }
@@ -1002,7 +1021,21 @@ namespace dataproduct.api.Repositories.NMLC
         public async Task<List<LC_TP_TieuHao>> ReplaceTieuHaoAsync(
             Guid phieuId, int scope, IEnumerable<LC_TP_TieuHao> entities)
         {
+            var phieu = await _context.BmPhieus.AsNoTracking().FirstOrDefaultAsync(p => p.Idphieu == phieuId)
+                ?? throw new InvalidOperationException("Không tìm thấy phiếu.");
+            if (phieu.TinhTrang == 5 || phieu.IsLock == 1)
+                throw new InvalidOperationException("Phiếu đã chốt/khóa, không thể sửa.");
+
             var list = entities.ToList();
+
+            // TP2: Tiêu hao/tấn = Lũy kế ÷ Lũy kế sản lượng cốc 10-80mm cùng kỳ (F18) — lấy 1 lần,
+            // dùng chung cho mọi hạng mục thay vì gọi lại Sản lượng cốc mỗi dòng.
+            decimal? luyKeSanLuong1080 = null;
+            if (scope == 2)
+            {
+                var sanLuongTab = await _sanLuongCocRepo.GetTabAsync(phieuId);
+                luyKeSanLuong1080 = sanLuongTab.SanLuong.FirstOrDefault(r => r.LoaiCoc == "10-80mm")?.LuyKeTong;
+            }
 
             await using var tx = await _context.Database.BeginTransactionAsync();
 
@@ -1016,12 +1049,47 @@ namespace dataproduct.api.Repositories.NMLC
                 e.Id = 0;
                 e.PhieuId = phieuId;
                 e.Scope = scope;
+                e.NgaySX = phieu.NgaySX;
+                e.Ca = phieu.Ca;
+
+                // TP1 nhập Tổng nhà máy (K) — chưa phân bổ theo cụm (xem ghi chú "Bước tiếp theo"
+                // trong STATE.md); TP2 nhập Trong ca (M). Lũy kế (P) luôn CALCULATED từ nguồn đó.
+                var giaTriCongDon = scope == 1 ? e.TongNhaMay : e.TrongCa;
+                e.LuyKe = await ComputeLuyKeTieuHaoAsync(
+                    phieuId, scope, phieu.NgaySX, phieu.Ca, e.HangMucId, giaTriCongDon);
+
+                e.TieuHaoTrenTan = scope == 2 && e.LuyKe != null && luyKeSanLuong1080 is > 0
+                    ? Math.Round(e.LuyKe.Value / luyKeSanLuong1080.Value, 4)
+                    : null;
             }
             _context.LC_TP_TieuHao.AddRange(list);
 
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
             return list;
+        }
+
+        // Mốc reset Ca1/ngày1 hàng tháng (quy ước chung module), khoá theo (Scope, HangMucId) —
+        // mirror LC_SanLuongCocRepository.ComputeLuyKeDapCocAsync.
+        private async Task<decimal?> ComputeLuyKeTieuHaoAsync(
+            Guid idPhieu, int scope, DateOnly? ngaySx, int? ca, int hangMucId, decimal? giaTriCaNay)
+        {
+            if (giaTriCaNay == null) return null;
+            if (ngaySx == null || ca == null) return giaTriCaNay;
+            if (ngaySx.Value.Day == 1 && ca == 1) return giaTriCaNay;
+
+            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
+
+            var prev = await _context.LC_TP_TieuHao.AsNoTracking()
+                .Where(x => x.Scope == scope && x.HangMucId == hangMucId && x.PhieuId != idPhieu
+                    && (x.NgaySX < ngaySx || (x.NgaySX == ngaySx && x.Ca < ca))
+                    && (mocChot == null || x.NgaySX > mocChot.Value.NgaySX
+                        || (x.NgaySX == mocChot.Value.NgaySX && x.Ca > mocChot.Value.Ca))
+                    && !_context.BmPhieus.Any(bp => bp.Idphieu == x.PhieuId && bp.IsLock == 1))
+                .OrderByDescending(x => x.NgaySX).ThenByDescending(x => x.Ca)
+                .Select(x => x.LuyKe)
+                .FirstOrDefaultAsync();
+            return (prev ?? 0) + giaTriCaNay.Value;
         }
 
         public async Task<int> DeleteTieuHaoAsync(Guid phieuId, int scope)

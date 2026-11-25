@@ -66,9 +66,11 @@ namespace dataproduct.api.Repositories.NM.LC
                     IdLoaiCoc = c.ID_LoaiCoc,
                     TenLoaiCoc = loaiCoc?.Ten ?? string.Empty,
                     NhomTongHop = c.NhomTongHop,
+                    NhomBaoCao = c.NhomBaoCao,
                     IdPhongBan = c.ID_PhongBan,
                     TenPhongBan = c.ID_PhongBan != null ? tenPhongBanById.GetValueOrDefault(c.ID_PhongBan.Value) : null,
                     IdCumSanXuat = c.ID_CumSanXuat,
+                    CheDoSanLuong = c.CheDoSanLuong,
                     NgayTao = c.NgayTao,
                     ChiTiet = (chiTietByNoiNhan.GetValueOrDefault(c.ID) ?? new List<LC_XuatCapDanhMucChiTiet>())
                         .Select(ct => new LcXuatCapDanhMucChiTietDto
@@ -82,6 +84,56 @@ namespace dataproduct.api.Repositories.NM.LC
                         }).ToList(),
                 };
             }).ToList();
+        }
+
+        public async Task<dataproduct.api.DTOs.PagedResult<LcXuatCapDanhMucCumDto>> SearchCumPagedAsync(LcDanhMucSearchRequest request)
+        {
+            var page = Math.Max(1, request.Page);
+            var pageSize = Math.Clamp(request.PageSize, 1, 200);
+            var query = _context.LC_XuatCapDanhMucCum.AsNoTracking()
+                .Where(x => !x.IsDelete && (request.Scope == null || x.Scope == request.Scope));
+            if (request.IdCum != null) query = query.Where(x => x.ID_Cum == request.IdCum);
+            if (request.IdLoaiCoc != null) query = query.Where(x => x.ID_LoaiCoc == request.IdLoaiCoc);
+            if (!string.IsNullOrWhiteSpace(request.CheDoSanLuong)) query = query.Where(x => x.CheDoSanLuong == request.CheDoSanLuong);
+            if (!string.IsNullOrWhiteSpace(request.NhomBaoCao)) query = query.Where(x => x.NhomBaoCao == request.NhomBaoCao);
+            if (!string.IsNullOrWhiteSpace(request.TenCan)) { var key = request.TenCan.Trim(); query = query.Where(x => x.TenCan.Contains(key)); }
+            if (!string.IsNullOrWhiteSpace(request.NoiNhan)) { var key = request.NoiNhan.Trim(); query = query.Where(x => x.NoiNhan.Contains(key)); }
+            if (!string.IsNullOrWhiteSpace(request.NhomTongHop)) { var key = request.NhomTongHop.Trim(); query = query.Where(x => x.NhomTongHop.Contains(key)); }
+            var total = await query.CountAsync();
+            var cums = await query.OrderByDescending(x => x.NgayTao).ThenByDescending(x => x.ID)
+                .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            var ids = cums.Select(x => x.ID).ToList();
+            var chiTiets = ids.Count == 0 ? new List<LC_XuatCapDanhMucChiTiet>() : await _context.LC_XuatCapDanhMucChiTiet.AsNoTracking()
+                .Where(x => !x.IsDelete && ids.Contains(x.ID_NoiNhan)).OrderBy(x => x.ThuTu).ToListAsync();
+            var chiTietByNoiNhan = chiTiets.GroupBy(x => x.ID_NoiNhan).ToDictionary(g => g.Key, g => g.ToList());
+            var cumIds = cums.Select(x => x.ID_Cum).Distinct().ToList();
+            var loaiCocIds = cums.Select(x => x.ID_LoaiCoc).Distinct().ToList();
+            var cumThatById = await _context.LC_XuatCapCum.AsNoTracking().Where(x => cumIds.Contains(x.ID)).ToDictionaryAsync(x => x.ID);
+            var loaiCocById = await _context.LC_XuatCapLoaiCoc.AsNoTracking().Where(x => loaiCocIds.Contains(x.ID)).ToDictionaryAsync(x => x.ID);
+            var loaiNhanIds = chiTiets.Where(x => x.ID_LoaiNhan != null).Select(x => x.ID_LoaiNhan!.Value).Distinct().ToList();
+            var loaiNhanById = loaiNhanIds.Count == 0 ? new Dictionary<int, LC_XuatCapLoaiNhan>() : await _context.LC_XuatCapLoaiNhan.AsNoTracking().Where(x => loaiNhanIds.Contains(x.ID)).ToDictionaryAsync(x => x.ID);
+            var phongBanIds = cums.Where(x => x.ID_PhongBan != null).Select(x => x.ID_PhongBan!.Value).Distinct().ToList();
+            var tenPhongBanById = phongBanIds.Count == 0 ? new Dictionary<int, string?>() : await _masterContext.Tbl_PhongBan.AsNoTracking()
+                .Where(x => phongBanIds.Contains(x.ID_PhongBan)).ToDictionaryAsync(x => x.ID_PhongBan, x => x.TenPhongBan);
+            var data = cums.Select(c =>
+            {
+                var cumThat = cumThatById.GetValueOrDefault(c.ID_Cum);
+                var loaiCoc = loaiCocById.GetValueOrDefault(c.ID_LoaiCoc);
+                return new LcXuatCapDanhMucCumDto
+                {
+                    Id = c.ID, Scope = c.Scope, IdCum = c.ID_Cum, MaCum = cumThat?.Ma ?? string.Empty, TenCumThat = cumThat?.Ten ?? string.Empty,
+                    ThuTu = c.ThuTu, TenCan = c.TenCan, NoiNhan = c.NoiNhan, IdLoaiCoc = c.ID_LoaiCoc,
+                    TenLoaiCoc = loaiCoc?.Ten ?? string.Empty, NhomTongHop = c.NhomTongHop, NhomBaoCao = c.NhomBaoCao,
+                    IdPhongBan = c.ID_PhongBan, TenPhongBan = c.ID_PhongBan != null ? tenPhongBanById.GetValueOrDefault(c.ID_PhongBan.Value) : null,
+                    IdCumSanXuat = c.ID_CumSanXuat, CheDoSanLuong = c.CheDoSanLuong, NgayTao = c.NgayTao,
+                    ChiTiet = (chiTietByNoiNhan.GetValueOrDefault(c.ID) ?? new List<LC_XuatCapDanhMucChiTiet>()).Select(ct => new LcXuatCapDanhMucChiTietDto
+                    {
+                        Id = ct.ID, IdNoiNhan = ct.ID_NoiNhan, ThuTu = ct.ThuTu, ChiTietLo = ct.ChiTietLo,
+                        IdLoaiNhan = ct.ID_LoaiNhan, TenLoaiNhan = ct.ID_LoaiNhan != null ? loaiNhanById.GetValueOrDefault(ct.ID_LoaiNhan.Value)?.Ten : null,
+                    }).ToList(),
+                };
+            }).ToList();
+            return new dataproduct.api.DTOs.PagedResult<LcXuatCapDanhMucCumDto> { Data = data, TotalRecords = total, Page = page, PageSize = pageSize };
         }
 
         public async Task<LC_XuatCapDanhMucCum?> GetCumByIdAsync(int id)
@@ -107,8 +159,10 @@ namespace dataproduct.api.Repositories.NM.LC
             existing.NoiNhan = entity.NoiNhan;
             existing.ID_LoaiCoc = entity.ID_LoaiCoc;
             existing.NhomTongHop = entity.NhomTongHop;
+            existing.NhomBaoCao = entity.NhomBaoCao;
             existing.ID_PhongBan = entity.ID_PhongBan;
             existing.ID_CumSanXuat = entity.ID_CumSanXuat;
+            existing.CheDoSanLuong = entity.CheDoSanLuong;
 
             await _context.SaveChangesAsync();
             return existing;
@@ -193,6 +247,36 @@ namespace dataproduct.api.Repositories.NM.LC
                 .OrderBy(l => l.ThuTu)
                 .Select(l => new LcXuatCapLoaiDto { Id = l.ID, Ten = l.Ten, ThuTu = l.ThuTu })
                 .ToListAsync();
+        }
+
+        public async Task<List<LcXuatCapNhomTongHopDto>> GetNhomTongHopOptionsAsync(int scope)
+            => await _context.LC_XuatCapNhomTongHop.AsNoTracking()
+                .Where(x => !x.IsDelete && x.Scope == scope)
+                .OrderBy(x => x.Ma)
+                .Select(x => new LcXuatCapNhomTongHopDto { Id = x.ID, Scope = x.Scope, Ma = x.Ma, Ten = x.Ten })
+                .ToListAsync();
+
+        public Task<bool> NhomTongHopExistsAsync(int scope, string ma)
+            => _context.LC_XuatCapNhomTongHop.AnyAsync(x => !x.IsDelete && x.Scope == scope && x.Ma == ma);
+
+        public async Task<LC_XuatCapNhomTongHop> AddNhomTongHopAsync(LC_XuatCapNhomTongHop entity)
+        {
+            entity.NgayTao = DateTime.Now;
+            _context.LC_XuatCapNhomTongHop.Add(entity);
+            await _context.SaveChangesAsync();
+            return entity;
+        }
+
+        public async Task<bool> DeleteNhomTongHopAsync(int id)
+        {
+            var group = await _context.LC_XuatCapNhomTongHop.FirstOrDefaultAsync(x => x.ID == id && !x.IsDelete);
+            if (group == null) return false;
+            var used = await _context.LC_XuatCapDanhMucCum.AnyAsync(x => x.Scope == group.Scope && x.NhomTongHop == group.Ma && !x.IsDelete);
+            var usedByHistory = await _context.LC_XuatCap.AnyAsync(x => x.Scope == group.Scope && x.NhomTongHop == group.Ma);
+            if (used || usedByHistory) return false;
+            group.IsDelete = true;
+            await _context.SaveChangesAsync();
+            return true;
         }
     }
 }
