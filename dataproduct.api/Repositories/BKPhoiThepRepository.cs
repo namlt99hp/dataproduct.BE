@@ -151,5 +151,13 @@ namespace dataproduct.api.Repositories
                 new SqlParameter("@ProductionDate", ngaySX.ToDateTime(TimeOnly.MinValue))
             );
         }
+
+        public async Task AutoCreatePhieuAsync(DateOnly ngaySX)
+        {
+            await _context.Database.ExecuteSqlRawAsync(
+                "EXEC dbo.sp_Auto_Create_Phieu_PhoiNong @NgaySX",
+                new SqlParameter("@NgaySX", ngaySX.ToDateTime(TimeOnly.MinValue))
+            );
+        }
     }
 }

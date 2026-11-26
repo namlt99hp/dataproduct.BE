@@ -87,6 +87,14 @@ namespace dataproduct.api.Controllers
             await _service.SyncBkMisByDateAsync(request.NgaySX.Value);
             return Ok();
         }
+
+        [HttpPost("auto-create")]
+        public async Task<IActionResult> AutoCreate([FromBody] AutoCreatePhieuRequest request)
+        {
+            if (request?.NgaySX == null) return BadRequest(new { message = "Thiếu ngày sản xuất (NgaySX)." });
+            await _service.AutoCreatePhieuAsync(request.NgaySX.Value);
+            return Ok();
+        }
     }
 
     public class UpdateStDaChuyenRequest
@@ -100,6 +108,11 @@ namespace dataproduct.api.Controllers
     }
 
     public class SyncBkMisRequest
+    {
+        public DateOnly? NgaySX { get; set; }
+    }
+
+    public class AutoCreatePhieuRequest
     {
         public DateOnly? NgaySX { get; set; }
     }

@@ -83,6 +83,7 @@ namespace dataproduct.api.Repositories
         Task<int> RevokeStDaChuyenRangeAsync(List<BKPhoiThepStRevoke> items);
         Task DeleteAsync(int id);
         Task SyncBkMisByDateAsync(DateOnly ngaySX);
+        Task AutoCreatePhieuAsync(DateOnly ngaySX);
     }
     public interface IDLNMHRC2Repository
     {

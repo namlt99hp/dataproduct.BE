@@ -126,5 +126,8 @@ namespace dataproduct.api.Services
 
         public Task SyncBkMisByDateAsync(DateOnly ngaySX)
             => _repo.SyncBkMisByDateAsync(ngaySX);
+
+        public Task AutoCreatePhieuAsync(DateOnly ngaySX)
+            => _repo.AutoCreatePhieuAsync(ngaySX);
     }
 }
