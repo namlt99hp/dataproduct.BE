@@ -1180,6 +1180,20 @@ namespace dataproduct.api.Services
 
             if (request.IdPhieu.HasValue && request.IdPhieu.Value != Guid.Empty)
             {
+                // Phiếu đã tạo nhưng chưa có dòng phụ liệu nào (ví dụ do InitializeHRC2_STD_NXTAsync lỗi/miss
+                // prevRecords ở lần tạo trước) → re-init lại từ phiếu ca trước/danh mục mặc định ngay tại đây,
+                // để "Làm mới" tự phục hồi phiếu bị kẹt thay vì phải sửa tay dưới DB — mirror
+                // DLNMHRC1Service.FilterSTD_NXTAsync.
+                var hasAnyDetail = await _context.STD_XUAT_NHAP_TON_HRC2s
+                    .AnyAsync(x => x.Id_Phieu == request.IdPhieu.Value);
+
+                if (!hasAnyDetail)
+                {
+                    var phieu = await _context.BmPhieus.FirstOrDefaultAsync(x => x.Idphieu == request.IdPhieu.Value);
+                    if (phieu != null)
+                        await _stdNxtRepo.InitializeHRC2_STD_NXTAsync(phieu, fallbackToDefaultWhenPrevMissing: true);
+                }
+
                 // Ưu tiên dùng danh sách HeaderKeyIds từ FE (phản ánh đúng bảng đang hiển thị, kể cả dòng mới chưa lưu)
                 var headerKeys = (request.HeaderKeyIds != null && request.HeaderKeyIds.Count > 0)
                     ? request.HeaderKeyIds
@@ -1192,6 +1206,19 @@ namespace dataproduct.api.Services
                         .Select(x => new IdHeaderKeyModel { Id_HeaderKey = x.HeaderKeyId!.Value })
                         .DistinctBy(x => x.Id_HeaderKey)
                         .ToList();
+
+                if (!hasAnyDetail)
+                {
+                    // Danh sách headerKeys trên vừa tính từ FE/NM data cũ, chưa chắc khớp các dòng vừa được
+                    // tạo lại ở trên → lấy lại trực tiếp từ DB để GetHRC2FilterInitAsync init đúng TonDauCa.
+                    headerKeys = await _context.STD_XUAT_NHAP_TON_HRC2s
+                        .Where(x => x.Id_Phieu == request.IdPhieu.Value)
+                        .Select(x => x.Id_HeaderKey)
+                        .Distinct()
+                        .Select(id => new IdHeaderKeyModel { Id_HeaderKey = id })
+                        .ToListAsync();
+                }
+
                 if (headerKeys.Count > 0)
                 {
                     await _stdNxtRepo.GetHRC2FilterInitAsync(new InitXuatNhapTonHRC2Request
