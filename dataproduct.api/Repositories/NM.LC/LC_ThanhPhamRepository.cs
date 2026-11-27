@@ -1031,10 +1031,25 @@ namespace dataproduct.api.Repositories.NMLC
             // TP2: Tiêu hao/tấn = Lũy kế ÷ Lũy kế sản lượng cốc 10-80mm cùng kỳ (F18) — lấy 1 lần,
             // dùng chung cho mọi hạng mục thay vì gọi lại Sản lượng cốc mỗi dòng.
             decimal? luyKeSanLuong1080 = null;
-            if (scope == 2)
+            decimal? tyLeSanLuongCum125 = null;
+            decimal? tyLeSanLuongCum34 = null;
+            if (scope == 1 || scope == 2)
             {
                 var sanLuongTab = await _sanLuongCocRepo.GetTabAsync(phieuId);
-                luyKeSanLuong1080 = sanLuongTab.SanLuong.FirstOrDefault(r => r.LoaiCoc == "10-80mm")?.LuyKeTong;
+                var coc1080 = sanLuongTab.SanLuong.FirstOrDefault(r => r.LoaiCoc == "10-80mm");
+                if (scope == 2)
+                {
+                    luyKeSanLuong1080 = coc1080?.LuyKeTong;
+                }
+                else if (coc1080 != null && coc1080.TongTrongCa is > 0)
+                {
+                    var sanLuongCum125 = coc1080.TheoCum
+                        .FirstOrDefault(c => c.CumSanXuatTen == "Cụm 1,2,5")?.TrongCa ?? 0;
+                    tyLeSanLuongCum125 = sanLuongCum125 / coc1080.TongTrongCa.Value;
+                    var sanLuongCum34 = coc1080.TheoCum
+                        .FirstOrDefault(c => c.CumSanXuatTen == "Cụm 3,4")?.TrongCa ?? 0;
+                    tyLeSanLuongCum34 = sanLuongCum34 / coc1080.TongTrongCa.Value;
+                }
             }
 
             await using var tx = await _context.Database.BeginTransactionAsync();
@@ -1052,15 +1067,34 @@ namespace dataproduct.api.Repositories.NMLC
                 e.NgaySX = phieu.NgaySX;
                 e.Ca = phieu.Ca;
 
-                // TP1 nhập Tổng nhà máy (K) — chưa phân bổ theo cụm (xem ghi chú "Bước tiếp theo"
-                // trong STATE.md); TP2 nhập Trong ca (M). Lũy kế (P) luôn CALCULATED từ nguồn đó.
+                // TP1 accumulates factory total; cluster columns use their 10-80mm production shares. TP2 accumulates TrongCa.
+
                 var giaTriCongDon = scope == 1 ? e.TongNhaMay : e.TrongCa;
                 e.LuyKe = await ComputeLuyKeTieuHaoAsync(
                     phieuId, scope, phieu.NgaySX, phieu.Ca, e.HangMucId, giaTriCongDon);
 
-                e.TieuHaoTrenTan = scope == 2 && e.LuyKe != null && luyKeSanLuong1080 is > 0
-                    ? Math.Round(e.LuyKe.Value / luyKeSanLuong1080.Value, 4)
-                    : null;
+                if (scope == 1)
+                {
+                    // TP1: G/H use K221/D221; I uses O221/D221. Round each allocation to 3 decimals.
+                    e.ChiSoCuoiCa = e.TongNhaMay != null && tyLeSanLuongCum125 != null
+                        ? Math.Round(e.TongNhaMay.Value * tyLeSanLuongCum125.Value, 3, MidpointRounding.AwayFromZero) : null;
+                    e.TrongCa = e.TongNhaMay != null && tyLeSanLuongCum125 != null
+                        ? Math.Round(e.TongNhaMay.Value * tyLeSanLuongCum125.Value, 3, MidpointRounding.AwayFromZero) : null;
+                    e.TieuHaoTrenTan = e.TongNhaMay != null && tyLeSanLuongCum34 != null
+                        ? Math.Round(e.TongNhaMay.Value * tyLeSanLuongCum34.Value, 3, MidpointRounding.AwayFromZero) : null;
+                }
+
+                var tenHangMuc = await _context.LC_TP_DanhMucTieuHao.AsNoTracking()
+                    .Where(d => d.Id == e.HangMucId && !d.IsDelete)
+                    .Select(d => d.Ten)
+                    .FirstOrDefaultAsync();
+                var coCongThucTieuHaoTrenTan = scope == 2
+                    && tenHangMuc != "Điện dùng cho dự án" && tenHangMuc != "LPG";
+                e.TieuHaoTrenTan = coCongThucTieuHaoTrenTan
+                    ? e.LuyKe != null && luyKeSanLuong1080 is > 0
+                        ? Math.Round(e.LuyKe.Value / luyKeSanLuong1080.Value, 4)
+                        : null
+                    : e.TieuHaoTrenTan;
             }
             _context.LC_TP_TieuHao.AddRange(list);
 

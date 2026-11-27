@@ -481,6 +481,7 @@ namespace dataproduct.api.Services.NMLC
                 TenNhom = x.NhomId.HasValue && tenNhom.TryGetValue(x.NhomId.Value, out var t) ? t : null,
                 DonVi = x.DonVi,
                 DonViTieuHao = x.DonViTieuHao,
+                TieuHaoTrenTanNhapTay = x.Scope == 2 && (x.Ten == "Điện dùng cho dự án" || x.Ten == "LPG"),
                 ThuTu = x.ThuTu
             }).ToList();
         }
@@ -504,14 +505,15 @@ namespace dataproduct.api.Services.NMLC
                 throw new InvalidOperationException(
                     $"Hạng mục không tồn tại trong danh mục: {string.Join(", ", khongTonTai)}.");
 
-            // LuyKe/TieuHaoTrenTan do repo tự tính (CALCULATED) — bỏ qua giá trị client gửi nếu có.
+            // Calculated TP1/TP2 values are recomputed by the repository; manual exception cells are retained.
             var saved = await _repo.ReplaceTieuHaoAsync(phieuId, scope, items.Select(d => new LC_TP_TieuHao
             {
                 HangMucId = d.HangMucId,
                 ChiSoDauCa = d.ChiSoDauCa,
-                ChiSoCuoiCa = d.ChiSoCuoiCa,
-                TrongCa = d.TrongCa,
+                ChiSoCuoiCa = scope == 1 ? d.Cum12 : d.ChiSoCuoiCa,
+                TrongCa = scope == 1 ? null : d.TrongCa,
                 TongNhaMay = d.TongNhaMay,
+                TieuHaoTrenTan = scope == 1 ? d.Cum34 : d.TieuHaoTrenTan,
             }).ToList());
             return saved.Select(ToDto).ToList();
         }
@@ -529,7 +531,10 @@ namespace dataproduct.api.Services.NMLC
             TrongCa = e.TrongCa,
             TongNhaMay = e.TongNhaMay,
             LuyKe = e.LuyKe,
-            TieuHaoTrenTan = e.TieuHaoTrenTan
+            TieuHaoTrenTan = e.Scope == 2 ? e.TieuHaoTrenTan : null,
+            Cum12 = e.Scope == 1 ? e.ChiSoCuoiCa : null,
+            Cum5 = e.Scope == 1 ? e.TrongCa : null,
+            Cum34 = e.Scope == 1 ? e.TieuHaoTrenTan : null
         };
     }
 }

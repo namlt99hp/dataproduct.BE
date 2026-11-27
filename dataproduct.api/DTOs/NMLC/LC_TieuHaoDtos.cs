@@ -9,6 +9,7 @@ namespace dataproduct.api.DTOs.NMLC
         public string? TenNhom { get; set; }
         public string? DonVi { get; set; }
         public string? DonViTieuHao { get; set; }
+        public bool TieuHaoTrenTanNhapTay { get; set; }
         public byte? ThuTu { get; set; }
     }
 
@@ -24,9 +25,12 @@ namespace dataproduct.api.DTOs.NMLC
         public decimal? TongNhaMay { get; set; }
         public decimal? LuyKe { get; set; }
         public decimal? TieuHaoTrenTan { get; set; }
+        public decimal? Cum12 { get; set; }
+        public decimal? Cum5 { get; set; }
+        public decimal? Cum34 { get; set; }
     }
 
-    // LuyKe/TieuHaoTrenTan KHÔNG nhận từ client — repo tự tính (CALCULATED), xem TieuHaoDto.
+    // Lũy kế luôn do repo tính; tiêu hao/tấn chỉ nhận tay ở hạng mục không có công thức trong template.
     public class TieuHaoSaveDto
     {
         public int HangMucId { get; set; }
@@ -34,5 +38,8 @@ namespace dataproduct.api.DTOs.NMLC
         public decimal? ChiSoCuoiCa { get; set; }
         public decimal? TrongCa { get; set; }
         public decimal? TongNhaMay { get; set; }
+        public decimal? TieuHaoTrenTan { get; set; }
+        public decimal? Cum12 { get; set; }
+        public decimal? Cum34 { get; set; }
     }
 }
