@@ -155,7 +155,7 @@ namespace dataproduct.api.Repositories
     public interface ISTD_NXT_HRC2Repository
     {
         Task<STD_NXT_HRC2_UpsertResponse> UpsertAsync(STD_NXT_HRC2_UpsertDto entity);
-        Task InitializeHRC2_STD_NXTAsync(BmPhieu phieu);
+        Task InitializeHRC2_STD_NXTAsync(BmPhieu phieu, bool fallbackToDefaultWhenPrevMissing = false);
         Task GetHRC2FilterInitAsync(InitXuatNhapTonHRC2Request request);
         Task<STD_NXT_HRC2_GetDetailResponse> GetByPhieuIdAsync(Guid phieuId);
         Task<STD_NXT_RelatedPhieuStatusResponse> GetRelatedPhieuStatusesAsync(STD_NXT_RelatedPhieuStatusRequest request);

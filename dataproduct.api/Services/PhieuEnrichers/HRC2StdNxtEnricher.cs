@@ -26,10 +26,12 @@ public class HRC2StdNxtEnricher : IPhieuSearchEnricher
             .Select(p => p.Idphieu)
             .ToListAsync();
 
-        bool phanBoComplete = idPhieus.Any()
-            && !await _context.STD_NXT_TOTAL_HRC2s
-                .Where(r => idPhieus.Contains(r.Id_Phieu) && r.HasPhanBo == null)
-                .AnyAsync();
+        var totalRows = await _context.STD_NXT_TOTAL_HRC2s
+            .Where(r => idPhieus.Contains(r.Id_Phieu))
+            .Select(r => r.HasPhanBo)
+            .ToListAsync();
+
+        bool phanBoComplete = idPhieus.Any() && totalRows.Any() && totalRows.All(h => h != null);
 
         var nauLuyenMaBms = new[] { "HRC2_BB_NauLuyen_BOF", "HRC2_BB_NauLuyen_LF", "HRC2_BB_NauLuyen_RH" };
         var relatedStatuses = await _context.BmPhieus

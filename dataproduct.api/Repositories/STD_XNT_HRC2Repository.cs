@@ -563,7 +563,7 @@ namespace dataproduct.api.Repositories
         }
 
 
-        public async Task InitializeHRC2_STD_NXTAsync(BmPhieu phieu)
+        public async Task InitializeHRC2_STD_NXTAsync(BmPhieu phieu, bool fallbackToDefaultWhenPrevMissing = false)
         {
             var ngaySx = phieu.NgaySX?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Now;
             var ca = phieu.Ca.Value;
@@ -587,12 +587,13 @@ namespace dataproduct.api.Repositories
                 .Select(x => x.Idphieu)
                 .FirstOrDefaultAsync();
 
-            if (prevPhieu == default)
+            // Không có phiếu trước đó (hoặc phiếu trước có nhưng không có dữ liệu phụ liệu, ví dụ do tạo lỗi
+            // giữa chừng) → dùng danh sách Header_Key mặc định (IsUsedNXT = true).
+            async Task LoadDefaultSourceAsync()
             {
-                // Không có phiếu trước đó trong tháng → dùng danh sách Header_Key mặc định
                 var defaults = await _context.Header_Keys
                     .Where(x => x.IsUsedNXT == true)
-                    .Select(x => new { x.Id, x.TenHienThi, x.TyTrong})
+                    .Select(x => new { x.Id, x.TenHienThi, x.TyTrong })
                     .ToListAsync();
 
                 if (!defaults.Any())
@@ -608,6 +609,11 @@ namespace dataproduct.api.Repositories
                 }
 
                 allHeaderKeyIds = defaults.Select(x => x.Id).ToList();
+            }
+
+            if (prevPhieu == default)
+            {
+                await LoadDefaultSourceAsync();
             }
             else
             {
@@ -632,24 +638,36 @@ namespace dataproduct.api.Repositories
                     .ToDictionary(x => x.Id_HeaderKey, x => (x.TyLeBOF, x.TyLeTinhLuyen, x.TyLeRH));
 
                 if (!prevRecords.Any())
-                    throw new Exception($"Phiếu ca trước không có dữ liệu phụ liệu (IdPhieu: {prevPhieu})");
+                {
+                    // Phiếu ca trước không có dữ liệu phụ liệu (ví dụ phiếu đó tạo lỗi) → không throw ở đây,
+                    // vì các phiếu sau luôn trỏ lại đúng phiếu trước gần nhất nên sẽ kẹt mãi không tạo được.
+                    // Luồng tự động (tạo/sửa phiếu) chỉ bỏ qua lần init này, giữ nguyên dữ liệu hiện có của
+                    // phiếu (nếu có) — không tự ý áp danh mục mặc định. Chỉ khi người dùng chủ động bấm
+                    // "Làm mới" (fallbackToDefaultWhenPrevMissing = true) mới fallback dùng danh mục mặc định.
+                    if (!fallbackToDefaultWhenPrevMissing)
+                        return;
 
-                // Group theo Scope → dedup theo Id_HeaderKey trong mỗi Scope
-                sourceByScope = prevRecords
-                    .GroupBy(x => x.Scope)
-                    .ToDictionary(
-                        g => g.Key,
-                        g => g
-                            .GroupBy(x => x.Id_HeaderKey)
-                            .Select(hg => hg.First())
-                            .Select(x => (x.Id_HeaderKey, x.TenNguyenLieu, x.TyTrong, x.IDSilo))
-                            .ToList()
-                    );
+                    await LoadDefaultSourceAsync();
+                }
+                else
+                {
+                    // Group theo Scope → dedup theo Id_HeaderKey trong mỗi Scope
+                    sourceByScope = prevRecords
+                        .GroupBy(x => x.Scope)
+                        .ToDictionary(
+                            g => g.Key,
+                            g => g
+                                .GroupBy(x => x.Id_HeaderKey)
+                                .Select(hg => hg.First())
+                                .Select(x => (x.Id_HeaderKey, x.TenNguyenLieu, x.TyTrong, x.IDSilo))
+                                .ToList()
+                        );
 
-                allHeaderKeyIds = prevRecords
-                    .Select(x => x.Id_HeaderKey)
-                    .Distinct()
-                    .ToList();
+                    allHeaderKeyIds = prevRecords
+                        .Select(x => x.Id_HeaderKey)
+                        .Distinct()
+                        .ToList();
+                }
             }
 
             // -------------------------------------------------------
