@@ -930,6 +930,52 @@ namespace dataproduct.api.Repositories.NMLC
                 .ExecuteDeleteAsync();
         }
 
+        // Copy forward SoLuongDinhBien từ phiếu liền trước cùng Scope lúc tạo phiếu mới — mirror
+        // LC_CapLieuSiloRepository.InitializeLC_BCSX_XNL_TPAsync. Các cột còn lại (SoLuongHienCoDinhBien/
+        // SoLuongTrongCa/DienGiai/NoiDungTuDo) là dữ liệu riêng của từng kíp, không kế thừa.
+        public async Task InitializeNhanSuAsync(BmPhieu phieu)
+        {
+            if (phieu.TinhTrang == 5 || phieu.IsLock == 1) return;
+            if (await _context.LC_TP_NhanSu.AnyAsync(x => x.PhieuId == phieu.Idphieu)) return; // đã init rồi
+
+            var scope = phieu.Scope ?? 0;
+            var ngaySx = phieu.NgaySX ?? DateOnly.FromDateTime(DateTime.Now);
+            var ca = phieu.Ca ?? 0;
+
+            var prevPhieuId = await _context.BmPhieus
+                .Where(x => x.MaBm == "LC_BCSX_XNL_TP"
+                         && x.Scope == scope
+                         && x.Idphieu != phieu.Idphieu
+                         && (x.IsDelete == null || x.IsDelete == 0)
+                         && x.IsLock != 1
+                         && (x.NgaySX < ngaySx || (x.NgaySX == ngaySx && x.Ca < ca)))
+                .OrderByDescending(x => x.NgaySX)
+                .ThenByDescending(x => x.Ca)
+                .Select(x => x.Idphieu)
+                .FirstOrDefaultAsync();
+            if (prevPhieuId == default) return; // phiếu đầu tiên của Scope — không có gì để kế thừa
+
+            var prevRows = await _context.LC_TP_NhanSu.AsNoTracking()
+                .Where(x => x.PhieuId == prevPhieuId && x.Scope == scope)
+                .OrderBy(x => x.Stt)
+                .ToListAsync();
+            if (prevRows.Count == 0) return;
+
+            foreach (var prev in prevRows)
+            {
+                _context.LC_TP_NhanSu.Add(new LC_TP_NhanSu
+                {
+                    PhieuId = phieu.Idphieu,
+                    Scope = scope,
+                    Stt = prev.Stt,
+                    TenToNhom = prev.TenToNhom,
+                    SoLuongDinhBien = prev.SoLuongDinhBien,
+                });
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
         // ─── 5S & Bàn giao (LC_TP_GhiChuCa) — TP1 only ───
 
         public async Task<List<LC_TP_GhiChuCa>> GetGhiChuCaAsync(Guid phieuId, int scope)

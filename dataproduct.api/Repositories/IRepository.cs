@@ -738,6 +738,8 @@ namespace dataproduct.api.Repositories
         Task<List<LC_TP_NhanSu>> ReplaceNhanSuAsync(
             Guid phieuId, int scope, IEnumerable<LC_TP_NhanSu> entities);
         Task<int> DeleteNhanSuAsync(Guid phieuId, int scope);
+        // Copy forward SoLuongDinhBien từ phiếu liền trước (cùng Scope) lúc tạo phiếu mới.
+        Task InitializeNhanSuAsync(BmPhieu phieu);
 
         // 5S & Bàn giao (LC_TP_GhiChuCa) — TP1 only, Loai phân biệt '5S'/'BAN_GIAO'
         Task<List<LC_TP_GhiChuCa>> GetGhiChuCaAsync(Guid phieuId, int scope);

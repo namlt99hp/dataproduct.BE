@@ -18,6 +18,8 @@ namespace dataproduct.api.Services.Initializers
     // TonDauKyQuyKho ban đầu — xem LC_ThanhPhamRepository.InitializeBuiCocAsync.
     // Và tab Sản lượng cốc + Dập cốc: tạo 1 dòng Dập cốc/vị trí (Scope đó) + 2 dòng Cốc chuyển
     // qua X.NL,TP2 (CHỈ TP1) — xem LC_SanLuongCocRepository.InitializeAsync.
+    // Và bảng "Tình hình nhân sự" (tab Nhân sự/Sự cố): copy forward cột SoLuongDinhBien từ
+    // phiếu liền trước cùng Scope — xem LC_ThanhPhamRepository.InitializeNhanSuAsync.
     // Tab Cấp cốc KHÔNG có bước init riêng (bỏ 2026-10-26, theo yêu cầu người dùng — "không cần
     // Initialize khi tạo phiếu mới, mỗi phiếu sẽ gán thôi") — slot sinh LAZY khi người dùng nhập/
     // gán, xem LC_XuatCapRepository.EnsureSlotAsync + .claude/LuyenCoc/PhanTich_TabCapCoc.md §10/§11.
@@ -57,6 +59,7 @@ namespace dataproduct.api.Services.Initializers
             await _thanhPhamRepo.InitializeThapPheuAsync(phieu);
             await _thanhPhamRepo.InitializeBuiCocAsync(phieu);
             await _sanLuongCocRepo.InitializeAsync(phieu);
+            await _thanhPhamRepo.InitializeNhanSuAsync(phieu);
             return new List<string>();
         }
     }
