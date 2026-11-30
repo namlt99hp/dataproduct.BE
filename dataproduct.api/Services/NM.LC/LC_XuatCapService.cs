@@ -27,6 +27,9 @@ namespace dataproduct.api.Services.NM.LC
         public Task<LcXuatCapSlotDto> BoGanNguonAsync(int idXuatCapNguon)
             => _repo.BoGanNguonAsync(idXuatCapNguon);
 
+        public Task<LcXuatCapSlotDto> DongBoNguonAsync(int idXuatCapNguon, LcXuatCapDongBoRequest req)
+            => _repo.DongBoNguonAsync(idXuatCapNguon, req);
+
         public Task<List<LcXuatCapSlotDto>> RefreshLuyKeTuCaTruocAsync(Guid idPhieu)
             => _repo.RefreshLuyKeTuCaTruocAsync(idPhieu);
 

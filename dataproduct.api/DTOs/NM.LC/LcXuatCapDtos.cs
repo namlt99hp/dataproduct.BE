@@ -76,4 +76,13 @@ namespace dataproduct.api.DTOs.NM.LC
         public decimal? KhoiLuongGan { get; set; }
         public decimal? DoAmGan { get; set; }
     }
+
+    // Đồng bộ lại KhoiLuongGan/DoAmGan của 1 dòng ĐÃ GÁN (LC_XuatCapNguon) theo số liệu BBGN mới
+    // nhất — dùng khi "Làm mới" phát hiện số liệu nguồn đã đổi so với lúc gán, thay cho thao tác
+    // Bỏ gán rồi gán lại tay. Giá trị mới lấy từ chính dòng Nguồn BBGN đang hiển thị trên FE.
+    public class LcXuatCapDongBoRequest
+    {
+        public decimal? KhoiLuongGan { get; set; }
+        public decimal? DoAmGan { get; set; }
+    }
 }

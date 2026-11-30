@@ -26,8 +26,12 @@ namespace dataproduct.api.Repositories.NM.LC
         // (giữ đúng triết lý sparse — "mỗi phiếu chỉ gán thôi").
         Task<LcXuatCapSlotDto> BoGanNguonAsync(int idXuatCapNguon);
 
+        // Đồng bộ lại KhoiLuongGan/DoAmGan của 1 dòng đã gán (LC_XuatCapNguon) theo số liệu BBGN
+        // mới nhất do FE gửi lên (không bỏ gán/gán lại) — tính lại KhoiLuongAm/F16/F17/LuyKe sau đó.
+        Task<LcXuatCapSlotDto> DongBoNguonAsync(int idXuatCapNguon, LcXuatCapDongBoRequest req);
+
         // "Làm mới" — tính lại F16/F17/LuyKe của các dòng đã có theo kíp liền trước MỚI NHẤT,
-        // không nhận dữ liệu nhập tay mới. Dùng bởi LC_ChotLuyKeRepository (cascade "Chốt lũy kế").
+        // không nhận dữ liệu nhập tay mới.
         Task<List<LcXuatCapSlotDto>> RefreshLuyKeTuCaTruocAsync(Guid idPhieu);
 
         // Right-click "Xóa" trên TabXuatCapCoc.tsx — bỏ 1 Chi tiết / cả khối Chi tiết của 1 Nơi

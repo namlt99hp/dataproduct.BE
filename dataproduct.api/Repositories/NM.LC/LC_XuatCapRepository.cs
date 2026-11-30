@@ -166,9 +166,6 @@ namespace dataproduct.api.Repositories.NM.LC
                 .ToDictionary(g => g.Key, g => g.Select(x => x.ID).ToHashSet());
             var totals = new Dictionary<(int Cum, string Group), (decimal Current, decimal Cumulative)>();
             DateOnly? fromDate = phieu.NgaySX == null ? null : new DateOnly(phieu.NgaySX.Value.Year, phieu.NgaySX.Value.Month, 1);
-            var checkpoint = phieu.NgaySX != null && phieu.Ca != null
-                ? await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, phieu.Scope ?? 0, phieu.NgaySX.Value, phieu.Ca.Value)
-                : null;
             foreach (var (key, ids) in idsByCumAndGroup)
             {
                 var current = slots.Where(s => s.IdDanhMucCum != null && ids.Contains(s.IdDanhMucCum.Value))
@@ -180,8 +177,6 @@ namespace dataproduct.api.Repositories.NM.LC
                         .Where(x => x.Scope == phieu.Scope && ids.Contains(x.ID_DanhMucCum ?? 0)
                             && x.NgaySX >= fromDate
                             && (x.NgaySX < phieu.NgaySX || (x.NgaySX == phieu.NgaySX && x.Ca <= phieu.Ca))
-                            && (checkpoint == null || x.NgaySX > checkpoint.Value.NgaySX
-                                || (x.NgaySX == checkpoint.Value.NgaySX && x.Ca > checkpoint.Value.Ca))
                             && !_context.BmPhieus.Any(bp => bp.Idphieu == x.IDPhieu && bp.IsLock == 1))
                         .SumAsync(x => (decimal?)(x.KLQuyKho ?? 0m)) ?? 0m;
                     cumulative = historical;
@@ -290,10 +285,27 @@ namespace dataproduct.api.Repositories.NM.LC
             return (await GetByPhieuAsync(idPhieu)).First(s => s.IdDanhMucChiTiet == idDanhMucChiTiet);
         }
 
+        public async Task<LcXuatCapSlotDto> DongBoNguonAsync(int idXuatCapNguon, LcXuatCapDongBoRequest req)
+        {
+            var nguon = await _context.LC_XuatCapNguon.FirstOrDefaultAsync(n => n.ID == idXuatCapNguon)
+                ?? throw new InvalidOperationException("Không tìm thấy dòng nguồn đã gán.");
+            var slot = await _context.LC_XuatCap.FirstOrDefaultAsync(x => x.ID == nguon.ID_XuatCap)
+                ?? throw new InvalidOperationException("Không tìm thấy slot Cấp cốc.");
+            await GetEditablePhieuAsync(slot.IDPhieu);
+
+            nguon.KhoiLuongGan = req.KhoiLuongGan;
+            nguon.DoAmGan = req.DoAmGan;
+            await _context.SaveChangesAsync();
+
+            await RecomputeSlotKhoiLuongAsync(slot.ID);
+            await RecomputeDerivedAsync(slot.IDPhieu);
+
+            return (await GetByPhieuAsync(slot.IDPhieu)).First(s => s.IdDanhMucChiTiet == slot.ID_DanhMucChiTiet);
+        }
+
         // "Làm mới" — tính lại F16/F17/LuyKe của các dòng ĐÃ CÓ của phiếu theo dữ liệu MỚI NHẤT
         // của kíp liền trước (mirror LC_PhoiTronRepository.RefreshLuyKeTuCaTruocAsync) — KHÔNG
         // nhận dữ liệu nhập tay mới, chỉ dùng KhoiLuongAm/DoAm hiện có của chính các dòng đó.
-        // Dùng bởi LC_ChotLuyKeRepository khi cascade "Chốt lũy kế".
         public async Task<List<LcXuatCapSlotDto>> RefreshLuyKeTuCaTruocAsync(Guid idPhieu)
         {
             await GetEditablePhieuAsync(idPhieu);
@@ -582,16 +594,12 @@ namespace dataproduct.api.Repositories.NM.LC
             if (ngaySx == null || ca == null) return trongCaThisShift;
             if (ngaySx.Value.Day == 1 && ca == 1) return trongCaThisShift;
 
-            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
-
             var prev = await (
                 from d in _context.LC_XuatCap.AsNoTracking()
                 where d.Scope == scope
                     && d.NhomTongHop == nhomTongHop
                     && d.IDPhieu != idPhieu
                     && (d.NgaySX < ngaySx || (d.NgaySX == ngaySx && d.Ca < ca))
-                    && (mocChot == null || d.NgaySX > mocChot.Value.NgaySX
-                        || (d.NgaySX == mocChot.Value.NgaySX && d.Ca > mocChot.Value.Ca))
                     && !_context.BmPhieus.Any(bp => bp.Idphieu == d.IDPhieu && bp.IsLock == 1)
                 orderby d.NgaySX descending, d.Ca descending
                 select d.LuyKe

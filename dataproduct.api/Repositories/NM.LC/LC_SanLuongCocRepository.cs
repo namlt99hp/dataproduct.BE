@@ -192,7 +192,7 @@ namespace dataproduct.api.Repositories.NM.LC
         // "Làm mới" — tính lại LuyKe* của các dòng Dập cốc/Cốc chuyển ĐÃ CÓ theo dữ liệu MỚI
         // NHẤT của kíp liền trước (mirror LC_PhoiTronRepository.RefreshLuyKeTuCaTruocAsync) —
         // KHÔNG nhận dữ liệu nhập tay mới, dùng BanhCocTiepNhan/KhoiLuongCocTrongCa/TonCuoi/TonDau
-        // hiện có của chính các dòng đó. Dùng bởi LC_ChotLuyKeRepository khi cascade "Chốt lũy kế".
+        // hiện có của chính các dòng đó.
         public async Task<SanLuongCocTabDto> RefreshLuyKeTuCaTruocAsync(Guid idPhieu)
         {
             var phieu = await _context.BmPhieus.FirstOrDefaultAsync(p => p.Idphieu == idPhieu)
@@ -281,13 +281,9 @@ namespace dataproduct.api.Repositories.NM.LC
             if (ngaySx == null || ca == null) return giaTriCaNay;
             if (ngaySx.Value.Day == 1 && ca == 1) return giaTriCaNay;
 
-            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
-
             var prev = await _context.LC_TP_DapCoc.AsNoTracking()
                 .Where(x => x.Scope == scope && x.ID_ViTri == idViTri && x.IDPhieu != idPhieu
                     && (x.NgaySX < ngaySx || (x.NgaySX == ngaySx && x.Ca < ca))
-                    && (mocChot == null || x.NgaySX > mocChot.Value.NgaySX
-                        || (x.NgaySX == mocChot.Value.NgaySX && x.Ca > mocChot.Value.Ca))
                     && !_context.BmPhieus.Any(bp => bp.Idphieu == x.IDPhieu && bp.IsLock == 1))
                 .OrderByDescending(x => x.NgaySX).ThenByDescending(x => x.Ca)
                 .Select(luyKeField)
@@ -303,13 +299,9 @@ namespace dataproduct.api.Repositories.NM.LC
             if (ngaySx == null || ca == null) return chenhLechCaNay;
             if (ngaySx.Value.Day == 1 && ca == 1) return chenhLechCaNay;
 
-            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
-
             var prev = await _context.LC_TP_CocChuyenNhaSang.AsNoTracking()
                 .Where(x => x.Scope == scope && x.NhaSang == nhaSang && x.IDPhieu != idPhieu
                     && (x.NgaySX < ngaySx || (x.NgaySX == ngaySx && x.Ca < ca))
-                    && (mocChot == null || x.NgaySX > mocChot.Value.NgaySX
-                        || (x.NgaySX == mocChot.Value.NgaySX && x.Ca > mocChot.Value.Ca))
                     && !_context.BmPhieus.Any(bp => bp.Idphieu == x.IDPhieu && bp.IsLock == 1))
                 .OrderByDescending(x => x.NgaySX).ThenByDescending(x => x.Ca)
                 .Select(x => x.LuyKe)
@@ -513,15 +505,10 @@ namespace dataproduct.api.Repositories.NM.LC
             if (ngaySx == null || ca == null) return new List<Guid> { currentIdPhieu };
 
             var resetDate = new DateOnly(ngaySx.Value.Year, ngaySx.Value.Month, 1);
-            // Mốc "Chốt lũy kế" thủ công gần nhất — nếu MỚI HƠN mốc lịch ngày1 ở trên, kỳ lũy kế
-            // phải tính từ phiên NGAY SAU mốc chốt đó thay vì từ ngày 1 (xem LcLuyKeChotMocHelper).
-            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
             var ids = await _context.BmPhieus.AsNoTracking()
                 .Where(p => p.Scope == scope
                     && p.NgaySX >= resetDate
                     && (p.NgaySX < ngaySx || (p.NgaySX == ngaySx && p.Ca <= ca))
-                    && (mocChot == null || p.NgaySX > mocChot.Value.NgaySX
-                        || (p.NgaySX == mocChot.Value.NgaySX && p.Ca > mocChot.Value.Ca))
                     && p.IsLock != 1)
                 .Select(p => p.Idphieu)
                 .ToListAsync();

@@ -451,13 +451,9 @@ namespace dataproduct.api.Repositories.NMLC
             if (ngaySx == null || ca == null) return giaTriCaNay;
             if (ngaySx.Value.Day == 1 && ca == 1) return giaTriCaNay;
 
-            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
-
             var prevQuery = _context.LC_TP_CapThap.AsNoTracking()
                 .Where(x => x.Scope == scope && x.CumThapId == cumThapId && x.IDPhieu != idPhieu
                     && (x.NgaySX < ngaySx || (x.NgaySX == ngaySx && x.Ca < ca))
-                    && (mocChot == null || x.NgaySX > mocChot.Value.NgaySX
-                        || (x.NgaySX == mocChot.Value.NgaySX && x.Ca > mocChot.Value.Ca))
                     && !_context.BmPhieus.Any(bp => bp.Idphieu == x.IDPhieu && bp.IsLock == 1))
                 .OrderByDescending(x => x.NgaySX).ThenByDescending(x => x.Ca);
 
@@ -716,8 +712,7 @@ namespace dataproduct.api.Repositories.NMLC
                 var tonDau = await ComputeTonDauBuiCocAsync(idPhieu, scope, phieu.NgaySX, phieu.Ca);
                 header.TonDauKyQuyKho = tonDau;
                 // SỬA 2026-11-13: trước đây "Làm mới" bỏ sót LuyKeSanLuong (chỉ SaveBuiCocTabAsync
-                // mới tính) — cascade "Chốt lũy kế" (LC_ChotLuyKeRepository) cần hàm này tính lại
-                // ĐẦY ĐỦ mọi cột LuyKe, không chỉ Tồn đầu/Tồn cuối.
+                // mới tính) — hàm này cần tính lại ĐẦY ĐỦ mọi cột LuyKe, không chỉ Tồn đầu/Tồn cuối.
                 header.LuyKeSanLuong = await ComputeLuyKeBuiCocSanLuongAsync(
                     idPhieu, scope, phieu.NgaySX, phieu.Ca, header.SanLuongTrongCa);
                 header.TonCuoiKyQuyKho = tonDau + header.SanLuongTrongCa
@@ -763,13 +758,9 @@ namespace dataproduct.api.Repositories.NMLC
             if (ngaySx == null || ca == null) return sanLuongCaNay;
             if (ngaySx.Value.Day == 1 && ca == 1) return sanLuongCaNay;
 
-            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
-
             var prev = await _context.LC_TP_BuiCoc.AsNoTracking()
                 .Where(x => x.Scope == scope && x.IDPhieu != idPhieu
                     && (x.NgaySX < ngaySx || (x.NgaySX == ngaySx && x.Ca < ca))
-                    && (mocChot == null || x.NgaySX > mocChot.Value.NgaySX
-                        || (x.NgaySX == mocChot.Value.NgaySX && x.Ca > mocChot.Value.Ca))
                     && !_context.BmPhieus.Any(bp => bp.Idphieu == x.IDPhieu && bp.IsLock == 1))
                 .OrderByDescending(x => x.NgaySX).ThenByDescending(x => x.Ca)
                 .Select(x => x.LuyKeSanLuong)
@@ -801,13 +792,9 @@ namespace dataproduct.api.Repositories.NMLC
             if (ngaySx == null || ca == null) return khoiLuongCaNay;
             if (ngaySx.Value.Day == 1 && ca == 1) return khoiLuongCaNay;
 
-            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
-
             var prev = await _context.LC_TP_BuiCocXuat.AsNoTracking()
                 .Where(x => x.Scope == scope && x.NoiNhanId == noiNhanId && x.IDPhieu != idPhieu
                     && (x.NgaySX < ngaySx || (x.NgaySX == ngaySx && x.Ca < ca))
-                    && (mocChot == null || x.NgaySX > mocChot.Value.NgaySX
-                        || (x.NgaySX == mocChot.Value.NgaySX && x.Ca > mocChot.Value.Ca))
                     && !_context.BmPhieus.Any(bp => bp.Idphieu == x.IDPhieu && bp.IsLock == 1))
                 .OrderByDescending(x => x.NgaySX).ThenByDescending(x => x.Ca)
                 .Select(x => x.LuyKeQuyKho)
@@ -1112,13 +1099,9 @@ namespace dataproduct.api.Repositories.NMLC
             if (ngaySx == null || ca == null) return giaTriCaNay;
             if (ngaySx.Value.Day == 1 && ca == 1) return giaTriCaNay;
 
-            var mocChot = await LcLuyKeChotMocHelper.GetMocChotGanNhatAsync(_context, scope, ngaySx.Value, ca.Value);
-
             var prev = await _context.LC_TP_TieuHao.AsNoTracking()
                 .Where(x => x.Scope == scope && x.HangMucId == hangMucId && x.PhieuId != idPhieu
                     && (x.NgaySX < ngaySx || (x.NgaySX == ngaySx && x.Ca < ca))
-                    && (mocChot == null || x.NgaySX > mocChot.Value.NgaySX
-                        || (x.NgaySX == mocChot.Value.NgaySX && x.Ca > mocChot.Value.Ca))
                     && !_context.BmPhieus.Any(bp => bp.Idphieu == x.PhieuId && bp.IsLock == 1))
                 .OrderByDescending(x => x.NgaySX).ThenByDescending(x => x.Ca)
                 .Select(x => x.LuyKe)

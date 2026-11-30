@@ -189,7 +189,6 @@ public partial class ProductFormContext : DbContext
     public virtual DbSet<LC_TP_CocChuyenNhaSang> LC_TP_CocChuyenNhaSang { get; set; }
     public virtual DbSet<LC_CanTuDongRawLog> LC_CanTuDongRawLog { get; set; }
     public virtual DbSet<LC_CanTuDongGanChiTiet> LC_CanTuDongGanChiTiet { get; set; }
-    public virtual DbSet<LC_LuyKeChotMoc> LC_LuyKeChotMoc { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

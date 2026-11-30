@@ -70,6 +70,21 @@ namespace dataproduct.api.Controllers.NM.LC
             }
         }
 
+        // "Đồng bộ" — cập nhật KhoiLuongGan/DoAmGan của 1 dòng đã gán theo số liệu BBGN mới nhất
+        // (FE phát hiện lệch sau khi "Làm mới"), thay cho thao tác Bỏ gán rồi gán lại tay.
+        [HttpPut("gan/{idXuatCapNguon:int}/dong-bo")]
+        public async Task<IActionResult> DongBoNguon(int idXuatCapNguon, [FromBody] LcXuatCapDongBoRequest req)
+        {
+            try
+            {
+                return Ok(await _service.DongBoNguonAsync(idXuatCapNguon, req));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         [HttpPost("by-phieu/{idPhieu:guid}/lam-moi")]
         public async Task<IActionResult> RefreshByPhieu(Guid idPhieu)
         {
