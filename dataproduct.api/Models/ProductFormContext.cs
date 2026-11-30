@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using dataproduct.api.Models.NMLC;
 using dataproduct.api.ResponseModels;
 using Microsoft.EntityFrameworkCore;
 
@@ -102,6 +103,11 @@ public partial class ProductFormContext : DbContext
     //    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
     //        => optionsBuilder.UseSqlServer("Server=192.168.240.3,1433;Database=PRODUCT_FORM;User Id=sa;Password=HPDQ@1234;TrustServerCertificate=True;");
+
+
+    /// <summary>
+    /// NMLG
+    /// </summary>
     public virtual DbSet<LG_NL_SiLo> LG_NL_SiLo { get; set; }
     public virtual DbSet<LG_NL_Mapping> LG_NL_Mapping { get; set; }
     public virtual DbSet<LG_NL_NVL> LG_NL_NVL { get; set; }
@@ -135,10 +141,54 @@ public partial class ProductFormContext : DbContext
     public virtual DbSet<LG_PB_TyLePhanBo> LG_PB_TyLePhanBo { get; set; }
     public virtual DbSet<LG_PB_TyLeNhom> LG_PB_TyLeNhom { get; set; }
     public virtual DbSet<LG_PB_KetQuaPhanBo> LG_PB_KetQuaPhanBo { get; set; }
+
+    // NM.LC — Báo cáo sản xuất Xưởng Nguyên liệu Luyện cốc (LC_BCSX_XNL_TP)
+    public virtual DbSet<LC_Silo> LC_Silo { get; set; }
+    public virtual DbSet<LC_CumThap> LC_CumThap { get; set; }
+    public virtual DbSet<LC_CapLieu> LC_CapLieu { get; set; }
+    public virtual DbSet<LC_CapLieuTonSilo> LC_CapLieuTonSilo { get; set; }
+    public virtual DbSet<LC_KetQuaPhanTich> LC_KetQuaPhanTich { get; set; }
+    public virtual DbSet<LC_PhoiTron> LC_PhoiTron { get; set; }
+    public virtual DbSet<LC_PhoiTronChiTiet> LC_PhoiTronChiTiet { get; set; }
+    public virtual DbSet<LC_SiloCocTon> LC_SiloCocTon { get; set; }
+    public virtual DbSet<LC_SiloTon> LC_SiloTon { get; set; }
+    public virtual DbSet<LC_XuatCap> LC_XuatCap { get; set; }
+    public virtual DbSet<LC_XuatCapNguon> LC_XuatCapNguon { get; set; }
+    public virtual DbSet<LC_XuatCapDanhMucCum> LC_XuatCapDanhMucCum { get; set; }
+    public virtual DbSet<LC_XuatCapNhomTongHop> LC_XuatCapNhomTongHop { get; set; }
+    public virtual DbSet<LC_XuatCapDanhMucChiTiet> LC_XuatCapDanhMucChiTiet { get; set; }
+    public virtual DbSet<LC_XuatCapCum> LC_XuatCapCum { get; set; }
+    public virtual DbSet<LC_XuatCapLoaiCoc> LC_XuatCapLoaiCoc { get; set; }
+    public virtual DbSet<LC_XuatCapLoaiNhan> LC_XuatCapLoaiNhan { get; set; }
+    public virtual DbSet<LC_XuatCapPhieuLayout> LC_XuatCapPhieuLayout { get; set; }
     public virtual DbSet<LG_PB_Map_NvlCVH_LoCao> LG_PB_Map_NvlCVH_LoCao { get; set; }
 
     // NM.NL — kết quả SP, không có PK
     public DbSet<CanBangTaiRow> CanBangTaiRows => Set<CanBangTaiRow>();
+    // NM.LC
+    public virtual DbSet<LC_TP_ThapThan_Pheu> LC_TP_ThapThan_Pheu { get; set; }
+    public virtual DbSet<LC_TP_TonPheu> LC_TP_TonPheu { get; set; }
+    public virtual DbSet<LC_TP_CapThap> LC_TP_CapThap { get; set; }
+    public virtual DbSet<LC_TP_KetQuaPhanTichThan> LC_TP_KetQuaPhanTichThan { get; set; }
+    public virtual DbSet<LC_TP_SuCoTrongCa> LC_TP_SuCoTrongCa { get; set; }
+    public virtual DbSet<LC_TP_NhanSu> LC_TP_NhanSu { get; set; }
+    public virtual DbSet<LC_TP_GhiChuCa> LC_TP_GhiChuCa { get; set; }
+    public virtual DbSet<LC_TP_ChiTieuCoc> LC_TP_ChiTieuCoc { get; set; }
+    public virtual DbSet<LC_TP_TCNBCoc> LC_TP_TCNBCoc { get; set; }
+    public virtual DbSet<LC_TP_ChatLuongCocCa> LC_TP_ChatLuongCocCa { get; set; }
+    public virtual DbSet<LC_TP_CoHatCoc> LC_TP_CoHatCoc { get; set; }
+    public virtual DbSet<LC_TP_NhomTieuHao> LC_TP_NhomTieuHao { get; set; }
+    public virtual DbSet<LC_TP_DanhMucTieuHao> LC_TP_DanhMucTieuHao { get; set; }
+    public virtual DbSet<LC_TP_TieuHao> LC_TP_TieuHao { get; set; }
+    public virtual DbSet<LC_TP_BuiCocNoiNhan> LC_TP_BuiCocNoiNhan { get; set; }
+    public virtual DbSet<LC_TP_BuiCoc> LC_TP_BuiCoc { get; set; }
+    public virtual DbSet<LC_TP_BuiCocXuat> LC_TP_BuiCocXuat { get; set; }
+    public virtual DbSet<LC_TP_CumSanXuat> LC_TP_CumSanXuat { get; set; }
+    public virtual DbSet<LC_TP_ViTriDapCoc> LC_TP_ViTriDapCoc { get; set; }
+    public virtual DbSet<LC_TP_DapCoc> LC_TP_DapCoc { get; set; }
+    public virtual DbSet<LC_TP_CocChuyenNhaSang> LC_TP_CocChuyenNhaSang { get; set; }
+    public virtual DbSet<LC_CanTuDongRawLog> LC_CanTuDongRawLog { get; set; }
+    public virtual DbSet<LC_CanTuDongGanChiTiet> LC_CanTuDongGanChiTiet { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -966,6 +1016,151 @@ public partial class ProductFormContext : DbContext
             entity.Property(e => e.PhePham).HasPrecision(18, 3);
         });
         modelBuilder.Entity<TKVV_Silo>(entity => { entity.ToTable("TKVV_Silo"); });
+        modelBuilder.Entity<LC_Silo>(entity =>
+        {
+            entity.ToTable("LC_Silo");
+            entity.Property(e => e.TenSilo).HasMaxLength(50);
+            entity.Property(e => e.LoaiSilo).HasMaxLength(20);
+        });
+        modelBuilder.Entity<LC_CumThap>(entity =>
+        {
+            entity.ToTable("LC_CumThap");
+            entity.Property(e => e.Ma).HasMaxLength(10);
+            entity.Property(e => e.Ten).HasMaxLength(50);
+        });
+        modelBuilder.Entity<LC_CapLieu>(entity =>
+        {
+            entity.ToTable("LC_CapLieu");
+            entity.Property(e => e.VatLieuTen).HasMaxLength(200);
+            entity.Property(e => e.SoHieuLo).HasMaxLength(100);
+            entity.Property(e => e.GhiChu).HasMaxLength(300);
+            entity.Property(e => e.NguoiTao).HasMaxLength(100);
+            entity.Property(e => e.KhoiLuongKeHoach).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.KhoiLuongAmThucTe).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.DoAm).HasColumnType("decimal(9, 4)");
+            entity.Property(e => e.KhoiLuongKhoThucTe).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.LuyKeQuyKho).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.TonDauKyQuyKho).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.KhoiLuongAmThucTeCanTuDong).HasColumnType("decimal(18, 3)");
+        });
+        modelBuilder.Entity<LC_CapLieuTonSilo>(entity =>
+        {
+            entity.ToTable("LC_CapLieuTonSilo");
+            entity.Property(e => e.AmSiloCuoiKy).HasColumnType("decimal(10, 3)");
+            entity.Property(e => e.KLAmTonCuoi).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.DoAmSilo).HasColumnType("decimal(9, 4)");
+            entity.Property(e => e.KLTonCuoiQuyKho).HasColumnType("decimal(18, 3)");
+        });
+        modelBuilder.Entity<LC_KetQuaPhanTich>(entity =>
+        {
+            entity.ToTable("LC_KetQuaPhanTich");
+            entity.Property(e => e.NhomPhanTich).HasMaxLength(30);
+            entity.Property(e => e.GhiChu).HasMaxLength(300);
+            entity.Property(e => e.GiaTri).HasColumnType("decimal(9, 4)");
+        });
+        modelBuilder.Entity<LC_PhoiTron>(entity =>
+        {
+            entity.ToTable("LC_PhoiTron");
+            entity.Property(e => e.CumThapMa).HasMaxLength(10);
+            entity.Property(e => e.LoaiPhoiTron).HasMaxLength(20);
+            entity.Property(e => e.SoPhieuYeuCau).HasMaxLength(100);
+            entity.Property(e => e.MaMauThuNghiem).HasMaxLength(50);
+            entity.Property(e => e.GhiChuPhoi).HasMaxLength(500);
+            entity.Property(e => e.KLCanAm).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.DoAm).HasColumnType("decimal(9, 4)");
+            entity.Property(e => e.KLQuyKhoCan).HasColumnType("decimal(18, 3)");
+        });
+        modelBuilder.Entity<LC_PhoiTronChiTiet>(entity =>
+        {
+            entity.ToTable("LC_PhoiTronChiTiet");
+            entity.Property(e => e.VatLieuTen).HasMaxLength(200);
+            entity.Property(e => e.GhiChu).HasMaxLength(300);
+            entity.Property(e => e.TyLeKeHoach).HasColumnType("decimal(9, 4)");
+            entity.Property(e => e.TyLeThucTe).HasColumnType("decimal(9, 4)");
+            entity.Property(e => e.KLQuyKho).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.LuyKeQuyKho).HasColumnType("decimal(18, 3)");
+        });
+        modelBuilder.Entity<LC_SiloCocTon>(entity =>
+        {
+            entity.ToTable("LC_SiloCocTon");
+            entity.Property(e => e.TenCum).HasMaxLength(100);
+            entity.Property(e => e.TenSilo).HasMaxLength(100);
+            entity.Property(e => e.LoaiLieu).HasMaxLength(10);
+            entity.Property(e => e.TenNhapLieu).HasMaxLength(50);
+            entity.Property(e => e.GiaTriTonCuoiCa).HasColumnType("decimal(10, 3)");
+            entity.Property(e => e.KhoiLuongTonCuoiCa).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.GiaTriTonDauCa).HasColumnType("decimal(10, 3)");
+            entity.Property(e => e.KhoiLuongTonDauCa).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.ChenhLech1080).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.ChenhLechDuoi10).HasColumnType("decimal(18, 3)");
+        });
+        modelBuilder.Entity<LC_SiloTon>(entity =>
+        {
+            entity.ToTable("LC_SiloTon");
+            entity.Property(e => e.TenSilo).HasMaxLength(100);
+            entity.Property(e => e.LoaiLieu).HasMaxLength(10);
+            entity.Property(e => e.TenNhapLieu).HasMaxLength(50);
+            entity.Property(e => e.CongThuc).HasMaxLength(1000);
+            entity.Property(e => e.CheDoSanLuong).HasMaxLength(20);
+        });
+        modelBuilder.Entity<LC_XuatCap>(entity =>
+        {
+            entity.ToTable("LC_XuatCap");
+            entity.Property(e => e.TenCan).HasMaxLength(100);
+            entity.Property(e => e.NoiNhan).HasMaxLength(100);
+            entity.Property(e => e.ChiTietLo).HasMaxLength(50);
+            entity.Property(e => e.LoaiCoc).HasMaxLength(50);
+            entity.Property(e => e.NhomTongHop).HasMaxLength(60);
+            entity.Property(e => e.GhiChu).HasMaxLength(300);
+            entity.Property(e => e.KhoiLuongAm).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.DoAm).HasColumnType("decimal(9, 4)");
+            entity.Property(e => e.TyKhoi).HasColumnType("decimal(9, 4)");
+            entity.Property(e => e.KLQuyKho).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.TrongCa).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.LuyKe).HasColumnType("decimal(18, 3)");
+        });
+        modelBuilder.Entity<LC_XuatCapNguon>(entity =>
+        {
+            entity.ToTable("LC_XuatCapNguon");
+            entity.Property(e => e.KhoiLuongGan).HasColumnType("decimal(18, 3)");
+            entity.Property(e => e.DoAmGan).HasColumnType("decimal(9, 4)");
+        });
+        modelBuilder.Entity<LC_XuatCapDanhMucCum>(entity =>
+        {
+            entity.ToTable("LC_XuatCapDanhMucCum");
+            entity.Property(e => e.TenCan).HasMaxLength(100);
+            entity.Property(e => e.NoiNhan).HasMaxLength(100);
+            entity.Property(e => e.NhomTongHop).HasMaxLength(60);
+            entity.Property(e => e.NhomBaoCao).HasMaxLength(30);
+            entity.Property(e => e.CheDoSanLuong).HasMaxLength(20);
+        });
+        modelBuilder.Entity<LC_XuatCapDanhMucChiTiet>(entity =>
+        {
+            entity.ToTable("LC_XuatCapDanhMucChiTiet");
+            entity.Property(e => e.ChiTietLo).HasMaxLength(50);
+        });
+        modelBuilder.Entity<LC_XuatCapNhomTongHop>(entity =>
+        {
+            entity.ToTable("LC_XuatCapNhomTongHop");
+            entity.Property(e => e.Ma).HasMaxLength(60);
+            entity.Property(e => e.Ten).HasMaxLength(100);
+        });
+        modelBuilder.Entity<LC_XuatCapCum>(entity =>
+        {
+            entity.ToTable("LC_XuatCapCum");
+            entity.Property(e => e.Ma).HasMaxLength(10);
+            entity.Property(e => e.Ten).HasMaxLength(50);
+        });
+        modelBuilder.Entity<LC_XuatCapLoaiCoc>(entity =>
+        {
+            entity.ToTable("LC_XuatCapLoaiCoc");
+            entity.Property(e => e.Ten).HasMaxLength(50);
+        });
+        modelBuilder.Entity<LC_XuatCapLoaiNhan>(entity =>
+        {
+            entity.ToTable("LC_XuatCapLoaiNhan");
+            entity.Property(e => e.Ten).HasMaxLength(50);
+        });
         modelBuilder.Entity<TKVV_NVL_SiloMapping>(entity =>
         {
             entity.ToTable("TKVV_NVL_SiloMapping");
@@ -1220,6 +1415,66 @@ public partial class ProductFormContext : DbContext
             // biệt hoa/thường — "IdSlab" và "IDSlab" bị coi là trùng tên cột (xem hrc1_slab_edit.sql).
             entity.Property(e => e.IDSlab).HasColumnName("IDSlabMoi").HasMaxLength(50).IsRequired();
             entity.Property(e => e.NgayCapNhat).HasColumnType("datetime");
+        });
+
+        modelBuilder.Entity<LC_TP_KetQuaPhanTichThan>(entity =>
+        {
+            entity.Property(e => e.Lan1).HasPrecision(6, 2);
+            entity.Property(e => e.Lan2).HasPrecision(6, 2);
+            entity.Property(e => e.Lan3).HasPrecision(6, 2);
+            entity.Property(e => e.Lan4).HasPrecision(6, 2);
+            entity.Property(e => e.Lan5).HasPrecision(6, 2);
+            entity.Property(e => e.Lan6).HasPrecision(6, 2);
+            entity.HasIndex(e => new { e.PhieuCaId, e.Scope });
+        });
+
+        modelBuilder.Entity<LC_TP_SuCoTrongCa>(entity =>
+        {
+            entity.Property(e => e.PhieuId).HasColumnName("PhieuID");
+            entity.HasIndex(e => new { e.PhieuId, e.Scope });
+        });
+
+        modelBuilder.Entity<LC_TP_NhanSu>(entity =>
+        {
+            entity.HasIndex(e => new { e.PhieuId, e.Scope });
+        });
+
+        modelBuilder.Entity<LC_TP_GhiChuCa>(entity =>
+        {
+            entity.HasIndex(e => new { e.PhieuId, e.Scope, e.Loai });
+        });
+
+        modelBuilder.Entity<LC_TP_TCNBCoc>(entity =>
+        {
+            entity.Property(e => e.GiaTriTCNB).HasPrecision(6, 2);
+            entity.HasIndex(e => new { e.ChiTieuId, e.Loai }).IsUnique();
+        });
+
+        modelBuilder.Entity<LC_TP_ChatLuongCocCa>(entity =>
+        {
+            entity.Property(e => e.GiaTri).HasPrecision(6, 2);
+            entity.HasIndex(e => new { e.PhieuId, e.Scope, e.ChiTieuId, e.Lan }).IsUnique();
+        });
+
+        modelBuilder.Entity<LC_TP_CoHatCoc>(entity =>
+        {
+            entity.Property(e => e.PctDuoi10mm).HasPrecision(9, 4);
+            entity.Property(e => e.Pct10Den25mm).HasPrecision(9, 4);
+            entity.Property(e => e.Pct25Den80mm).HasPrecision(9, 4);
+            entity.Property(e => e.Pct40Den80mm).HasPrecision(9, 4);
+            entity.Property(e => e.PctTren80mm).HasPrecision(9, 4);
+            entity.HasIndex(e => new { e.IDPhieu, e.Stt }).IsUnique();
+        });
+
+        modelBuilder.Entity<LC_TP_TieuHao>(entity =>
+        {
+            entity.Property(e => e.ChiSoDauCa).HasPrecision(18, 2);
+            entity.Property(e => e.ChiSoCuoiCa).HasPrecision(18, 2);
+            entity.Property(e => e.TrongCa).HasPrecision(18, 2);
+            entity.Property(e => e.TongNhaMay).HasPrecision(18, 2);
+            entity.Property(e => e.LuyKe).HasPrecision(18, 2);
+            entity.Property(e => e.TieuHaoTrenTan).HasPrecision(18, 4);
+            entity.HasIndex(e => new { e.PhieuId, e.Scope, e.HangMucId }).IsUnique();
         });
 
         OnModelCreatingPartial(modelBuilder);

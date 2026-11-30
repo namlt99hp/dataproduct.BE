@@ -1,8 +1,11 @@
 ﻿using dataproduct.api.DTOs;
 using dataproduct.api.DTOs.CTD_Dto;
+using dataproduct.api.DTOs.NM.LC;
+using dataproduct.api.DTOs.NMLC;
 using dataproduct.api.DTOs.NMLG_Dto;
 using dataproduct.api.Models;
 using dataproduct.api.Models.MasterData;
+using dataproduct.api.Models.NMLC;
 using dataproduct.api.ResponseModels;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
@@ -533,6 +536,13 @@ namespace dataproduct.api.Repositories
         // Dùng chung cho QHLC (idVatTu=470) và Than cốc <10mm (idVatTu=484)
         // SUM(KL_QuyKho_BG) GROUP BY Ca, ID_Xuong_BG WHERE ID_TrangThai_BBGN=1 AND ID_Xuong_BG IN idXuongList (bỏ Kíp)
         Task<List<(int IdXuong, byte? Ca, decimal KhoiLuong)>> GetTongNhanVeAsync(DateTime ngay, int idVatTu, IEnumerable<int> idXuongList);
+
+        // Nguồn dữ liệu Tab Cấp cốc (LC_BCSX_XNL_TP) — NGƯỢC chiều với GetTongNhanVeAsync: cố định
+        // bên GIAO (idXuongBg = 162 TP1 / 163 TP2, hardcode ở LC_XuatCapService.GetNguonBbgnAsync),
+        // trả về RAW từng dòng chi tiết (không gộp) — giống cách BM_11Controller.ExportToExcel liệt
+        // kê. KHÔNG tự phân loại Cụm/Loại (chốt 2026-10-23: người dùng tự gán tay toàn bộ qua
+        // LC_XuatCapNguon, không auto-map). Xem .claude/LuyenCoc/PhanTich_TabCapCoc.md §9.
+        Task<List<LcCapCocNguonBbgnDto>> GetCapCocNguonAsync(DateTime ngay, string ca, int idXuongBg);
     }
 
     public interface IHrc1SlabRepository
@@ -644,7 +654,7 @@ namespace dataproduct.api.Repositories
         /// (2) Sổ Xuất-Nhập-Tồn (STD_XUAT_NHAP_TON_HRC1/STD_NXT_TOTAL_HRC1 — chi tiết + tổng hợp).</summary>
         Task<string?> GetInUseReasonAsync(int id);
     }
-
+    
     public interface ICanBangNLSourceRepository
     {
         // Gọi external BBGN HTTP API (BM_11/ThongKeSoLieuData), parse kip→Ca, trả rows mang klBG/klQuyKhoBG
@@ -667,5 +677,95 @@ namespace dataproduct.api.Repositories
         // LG_NL_ChiTiet.GiaTri trực tiếp — bỏ qua pivot SCADA, vẫn resolve nhomNVLIds → nvlIds per lò cao
         Task<List<CanBangNLSourceRow>> ExecLgnlChiTietAsync(
             DateTime ngay, int? ca, int? idLoCao, CanBangNLSourceConfig src, List<int> nhomNVLIds);
+    }
+  
+    // ─── LC Tháp than ───
+    public interface ILC_ThanhPhamRepository
+    {
+        // Nhóm tháp than
+        Task<List<LC_CumThap>> GetAllNhomAsync(string? searchKey = null, int? scope = null);
+        Task<LC_CumThap?> GetNhomByIdAsync(int id);
+        Task<bool> NhomExistsAsync(int id);
+        Task<LC_CumThap> AddNhomAsync(LC_CumThap entity);
+        Task<LC_CumThap?> UpdateNhomAsync(LC_CumThap entity);
+        Task<bool> DeleteNhomAsync(int id);
+
+        // Phễu
+        Task<List<LC_TP_ThapThan_Pheu>> GetAllPheuAsync(int? thapThanId = null, string? searchKey = null, int? scope = null);
+        Task<LC_TP_ThapThan_Pheu?> GetPheuByIdAsync(int id);
+        Task<bool> PheuExistsAsync(int id);
+        Task<LC_TP_ThapThan_Pheu> AddPheuAsync(LC_TP_ThapThan_Pheu entity);
+        Task<LC_TP_ThapThan_Pheu?> UpdatePheuAsync(LC_TP_ThapThan_Pheu entity);
+        Task<bool> DeletePheuAsync(int id);
+
+        // Tab Tháp/Phễu — API by-phieu riêng (KHÔNG qua DataJson), xem LC_TP_TonPheu/LC_TP_CapThap.
+        Task<ThapPheuTabDto> GetThapPheuTabAsync(Guid idPhieu);
+        Task<ThapPheuTabDto> SaveThapPheuTabAsync(Guid idPhieu, ThapPheuTabSaveDto dto);
+        Task<ThapPheuTabDto> RefreshThapPheuTuCaTruocAsync(Guid idPhieu);
+        Task InitializeThapPheuAsync(BmPhieu phieu);
+
+        // Danh mục Nơi nhận (Bụi cốc)
+        Task<List<LC_TP_BuiCocNoiNhan>> GetAllBuiCocNoiNhanAsync(bool includeDeleted = false);
+        Task<dataproduct.api.DTOs.PagedResult<LC_TP_BuiCocNoiNhan>> SearchBuiCocNoiNhanPagedAsync(string? searchText, int page, int pageSize);
+        Task<LC_TP_BuiCocNoiNhan?> GetBuiCocNoiNhanByIdAsync(int id);
+        Task<LC_TP_BuiCocNoiNhan> AddBuiCocNoiNhanAsync(LC_TP_BuiCocNoiNhan entity);
+        Task<LC_TP_BuiCocNoiNhan?> UpdateBuiCocNoiNhanAsync(LC_TP_BuiCocNoiNhan entity);
+        Task<bool> DeleteBuiCocNoiNhanAsync(int id);
+
+        // Tab Bụi cốc (Sản lượng/Tồn/Xuất) — API by-phieu riêng, TP1 only. Xem LC_TP_BuiCoc/
+        // LC_TP_BuiCocXuat.
+        Task<BuiCocTabDto> GetBuiCocTabAsync(Guid idPhieu);
+        Task<BuiCocTabDto> SaveBuiCocTabAsync(Guid idPhieu, BuiCocTabSaveDto dto);
+        Task<BuiCocTabDto> RefreshBuiCocTuCaTruocAsync(Guid idPhieu);
+        Task InitializeBuiCocAsync(BmPhieu phieu);
+
+        // Kết quả phân tích than
+        Task<List<LC_TP_KetQuaPhanTichThan>> GetKetQuaPhanTichAsync(Guid phieuCaId, int scope);
+        // Thay toàn bộ kết quả phân tích của phiếu ca + scope
+        Task<List<LC_TP_KetQuaPhanTichThan>> ReplaceKetQuaPhanTichAsync(
+            Guid phieuCaId, int scope, IEnumerable<LC_TP_KetQuaPhanTichThan> entities);
+        Task<int> DeleteKetQuaPhanTichAsync(Guid phieuCaId, int scope);
+
+        // Sự cố trong ca
+        Task<List<LC_TP_SuCoTrongCa>> GetSuCoAsync(Guid phieuId, int scope);
+        // Thay toàn bộ sự cố của phiếu + scope; Stt đánh theo thứ tự danh sách
+        Task<List<LC_TP_SuCoTrongCa>> ReplaceSuCoAsync(
+            Guid phieuId, int scope, IEnumerable<LC_TP_SuCoTrongCa> entities);
+        Task<int> DeleteSuCoAsync(Guid phieuId, int scope);
+
+        // Tình hình nhân sự (LC_TP_NhanSu) — gộp vào tab Sự cố, branch theo Scope ở FE
+        Task<List<LC_TP_NhanSu>> GetNhanSuAsync(Guid phieuId, int scope);
+        Task<List<LC_TP_NhanSu>> ReplaceNhanSuAsync(
+            Guid phieuId, int scope, IEnumerable<LC_TP_NhanSu> entities);
+        Task<int> DeleteNhanSuAsync(Guid phieuId, int scope);
+
+        // 5S & Bàn giao (LC_TP_GhiChuCa) — TP1 only, Loai phân biệt '5S'/'BAN_GIAO'
+        Task<List<LC_TP_GhiChuCa>> GetGhiChuCaAsync(Guid phieuId, int scope);
+        Task<List<LC_TP_GhiChuCa>> ReplaceGhiChuCaAsync(
+            Guid phieuId, int scope, IEnumerable<LC_TP_GhiChuCa> entities);
+        Task<int> DeleteGhiChuCaAsync(Guid phieuId, int scope);
+
+        // Tiêu hao (LC_TP_TieuHao) theo phiếu; danh mục hạng mục (LC_TP_DanhMucTieuHao)
+        Task<List<LC_TP_NhomTieuHao>> GetNhomTieuHaoAsync();
+        // scope lọc hạng mục dùng-chung (Scope NULL) + hạng mục riêng của đúng scope đó
+        Task<List<LC_TP_DanhMucTieuHao>> GetDanhMucTieuHaoAsync(int scope);
+        Task<List<LC_TP_TieuHao>> GetTieuHaoAsync(Guid phieuId, int scope);
+        // Thay toàn bộ tiêu hao của phiếu + scope (transaction: xóa cũ, ghi mới)
+        Task<List<LC_TP_TieuHao>> ReplaceTieuHaoAsync(Guid phieuId, int scope, IEnumerable<LC_TP_TieuHao> entities);
+        Task<int> DeleteTieuHaoAsync(Guid phieuId, int scope);
+        // Trả về các HangMucId không tồn tại trong danh mục
+        Task<List<int>> FindHangMucKhongTonTaiAsync(IEnumerable<int> hangMucIds);
+
+        // Chất lượng cốc: danh mục chỉ tiêu (kể cả đã xóa mềm — để kiểm tra dữ liệu cũ), TCNB, kết quả đo theo phiếu + scope
+        Task<List<LC_TP_ChiTieuCoc>> GetChiTieuCocAsync(bool includeDeleted = false);
+        Task<List<LC_TP_TCNBCoc>> GetTcnbCocAsync();
+        Task<List<LC_TP_ChatLuongCocCa>> GetChatLuongCocAsync(Guid phieuId, int scope);
+        Task<List<LC_TP_ChatLuongCocCa>> ReplaceChatLuongCocAsync(
+            Guid phieuId, int scope, IEnumerable<LC_TP_ChatLuongCocCa> entities);
+        Task<int> DeleteChatLuongCocAsync(Guid phieuId, int scope);
+
+        // Cỡ hạt cốc (LC_TP_CoHatCoc) — by-phieu, TP1 only (TP2 dùng Chất lượng cốc ở trên thay thế)
+        Task<List<CoHatCocDto>> GetCoHatCocByPhieuAsync(Guid idPhieu);
+        Task<List<CoHatCocDto>> SaveCoHatCocByPhieuAsync(Guid idPhieu, List<CoHatCocSaveDto> items);
     }
 }
