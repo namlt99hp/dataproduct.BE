@@ -57,8 +57,9 @@ namespace dataproduct.api.Services
 
             var result = await _repo.UpsertFromApiAsync(items);
 
-            // Fill MacThep cho các slab cũ chưa có (batch hiện tại đã được fill trong UpsertFromApiAsync)
-            var filled = await _repo.FillMacThepAsync();
+            // Đồng bộ lại MacThep theo nguồn cho toàn bộ slab thuộc ngày/ca đang sync,
+            // bao gồm cả các slab đã có MacThep để nhận thay đổi từ dữ liệu nguồn.
+            var filled = await _repo.FillMacThepAsync(ngaySX, caSX);
             result.MacThepFilled += filled;
             if (result.MacThepFilled > 0)
                 result.Message += $" | Cập nhật Mác thép: {result.MacThepFilled} slab";

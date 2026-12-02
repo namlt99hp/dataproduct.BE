@@ -773,7 +773,7 @@ namespace dataproduct.api.Repositories
                 .Where(s => s.MacThep == null && s.MaMe != null && !s.IsDeleted)
                 .ToListAsync();
 
-            if (slabs.Count == 0) return 0;
+            // if (slabs.Count == 0) return 0;
 
             var maMes = slabs.Select(s => s.MaMe!).Distinct().ToList();
             var macThepMap = await _syncPhanLoai.GetMacThepMapAsync(maMes);
@@ -790,6 +790,38 @@ namespace dataproduct.api.Repositories
                     slab.NgayCapNhat = now;
                     updated++;
                 }
+            }
+
+            if (updated > 0)
+                await _context.SaveChangesAsync();
+
+            return updated;
+        }
+
+        public async Task<int> FillMacThepAsync(DateOnly ngaySX, int caSX)
+        {
+            var ca = caSX.ToString();
+            var slabs = await _context.Hrc1Slabs
+                .Where(s => s.NgaySX == ngaySX && s.CaSX == ca
+                    && s.MaMe != null && !s.IsDeleted)
+                .ToListAsync();
+
+            if (slabs.Count == 0) return 0;
+
+            var maMes = slabs.Select(s => s.MaMe!).Distinct().ToList();
+            var macThepMap = await _syncPhanLoai.GetMacThepMapAsync(maMes);
+            if (macThepMap.Count == 0) return 0;
+
+            int updated = 0;
+            var now = DateTime.Now;
+            foreach (var slab in slabs)
+            {
+                if (!macThepMap.TryGetValue(slab.MaMe!, out var macThep)) continue;
+                if (slab.MacThep == macThep) continue;
+
+                slab.MacThep = macThep;
+                slab.NgayCapNhat = now;
+                updated++;
             }
 
             if (updated > 0)

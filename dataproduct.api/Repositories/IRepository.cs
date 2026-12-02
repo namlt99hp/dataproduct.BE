@@ -560,6 +560,7 @@ namespace dataproduct.api.Repositories
         Task ChotPhieuAsync(Guid idPhieu, int nguoiThucHien);
         Task HuyChotPhieuAsync(Guid idPhieu, int nguoiThucHien);
         Task<int> FillMacThepAsync();
+        Task<int> FillMacThepAsync(DateOnly ngaySX, int caSX);
         Task<Dictionary<string, string>> GetTenVatTuMapAsync(IEnumerable<string?> macTheps);
         Task UpdateSlabAsync(int id, Hrc1SlabUpdateRequest req);
         Task<Hrc1SlabItem> CreateSlabAsync(Hrc1SlabCreateRequest req);
