@@ -1461,7 +1461,8 @@ public partial class ProductFormContext : DbContext
             entity.Property(e => e.PctDuoi10mm).HasPrecision(9, 4);
             entity.Property(e => e.Pct10Den25mm).HasPrecision(9, 4);
             entity.Property(e => e.Pct25Den80mm).HasPrecision(9, 4);
-            entity.Property(e => e.Pct40Den80mm).HasPrecision(9, 4);
+            entity.Property(e => e.Pct40Den60mm).HasPrecision(9, 4);
+            entity.Property(e => e.Pct60Den80mm).HasPrecision(9, 4);
             entity.Property(e => e.PctTren80mm).HasPrecision(9, 4);
             entity.HasIndex(e => new { e.IDPhieu, e.Stt }).IsUnique();
         });

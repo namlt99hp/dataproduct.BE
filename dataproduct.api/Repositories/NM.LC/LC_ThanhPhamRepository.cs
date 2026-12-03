@@ -1259,7 +1259,8 @@ namespace dataproduct.api.Repositories.NMLC
                 PctDuoi10mm = d.PctDuoi10mm,
                 Pct10Den25mm = d.Pct10Den25mm,
                 Pct25Den80mm = d.Pct25Den80mm,
-                Pct40Den80mm = d.Pct40Den80mm,
+                Pct40Den60mm = d.Pct40Den60mm,
+                Pct60Den80mm = d.Pct60Den80mm,
                 PctTren80mm = d.PctTren80mm,
                 NgayTao = DateTime.Now
             }).ToList();
@@ -1278,7 +1279,8 @@ namespace dataproduct.api.Repositories.NMLC
             PctDuoi10mm = e.PctDuoi10mm,
             Pct10Den25mm = e.Pct10Den25mm,
             Pct25Den80mm = e.Pct25Den80mm,
-            Pct40Den80mm = e.Pct40Den80mm,
+            Pct40Den60mm = e.Pct40Den60mm,
+            Pct60Den80mm = e.Pct60Den80mm,
             PctTren80mm = e.PctTren80mm
         };
 
