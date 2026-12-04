@@ -68,7 +68,8 @@ namespace dataproduct.api.Utils
         }
 
         /// <summary>Bổ sung AND/OR/NOT kiểu Excel — NCalc không có sẵn các hàm này, chỉ có
-        /// operator &&/||. Đăng ký cả biến thể chữ hoa/thường vì Functions không áp dụng
+        /// operator &&/||. Ghi đè luôn ROUND bằng bản khớp Excel (xem <see cref="LamTronKieuExcel"/>).
+        /// Đăng ký cả biến thể chữ hoa/thường vì Functions không áp dụng
         /// IgnoreCaseAtBuiltInFunctions (tuỳ chọn đó chỉ gộp các hàm built-in).</summary>
         private static void DangKyHamLogicExcel(Expression expr)
         {
@@ -78,6 +79,10 @@ namespace dataproduct.api.Utils
                 expr.Functions[ten] = args => TatCa(args, false);
             foreach (var ten in new[] { "NOT", "Not", "not" })
                 expr.Functions[ten] = args => !Convert.ToBoolean(args.Evaluate(0));
+            foreach (var ten in new[] { "ROUND", "Round", "round" })
+                expr.Functions[ten] = args => LamTronKieuExcel(
+                    Convert.ToDouble(args.Evaluate(0)),
+                    args.Count > 1 ? Convert.ToInt32(args.Evaluate(1)) : 0);
         }
 
         private static bool TatCa(FunctionData args, bool laAnd)
@@ -89,6 +94,23 @@ namespace dataproduct.api.Utils
                 if (!laAnd && giaTri) return true;
             }
             return laAnd;
+        }
+
+        /// <summary>ROUND khớp Excel từng mốc .5 — đã verify bằng probe thật (xem ví dụ H=16.84
+        /// trong công thức bậc 2 tháp thiêu kết: double thuần cho 713.00449999999989, lẽ ra giữa
+        /// 713.004/713.005, Excel hiển thị 713.005 còn Math.Round(..., AwayFromZero) thuần của
+        /// .NET lại ra 713.004 vì kẹt dưới mốc giữa do sai số nhị phân khi cộng/nhân các số thập
+        /// phân không biểu diễn chính xác được (16.84, 4.937, 51.5...). Excel né được vì nó luôn
+        /// giới hạn độ chính xác hiển thị/tính toán ở 15 chữ số có nghĩa, nên sai số nhiễu ở xa
+        /// hơn bị cắt bỏ trước khi so sánh mốc .5 — bước chuẩn hoá 15 chữ số có nghĩa dưới đây mô
+        /// phỏng đúng hành vi đó trước khi làm tròn away-from-zero.</summary>
+        private static double LamTronKieuExcel(double giaTri, int soChuSo)
+        {
+            if (giaTri == 0) return 0;
+            var baccuaso = (int)Math.Floor(Math.Log10(Math.Abs(giaTri)));
+            var heso = Math.Pow(10, 14 - baccuaso);
+            var daChuanHoa = Math.Round(giaTri * heso, MidpointRounding.AwayFromZero) / heso;
+            return Math.Round(daChuanHoa, soChuSo, MidpointRounding.AwayFromZero);
         }
 
         private static (decimal?, string?) ToDecimalResult(object? raw)
