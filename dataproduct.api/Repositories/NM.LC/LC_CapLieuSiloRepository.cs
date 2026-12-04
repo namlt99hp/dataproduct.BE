@@ -63,6 +63,7 @@ namespace dataproduct.api.Repositories.NM.LC
                         Stt = 1,
                         AmSiloCuoiKy = ts?.AmSiloCuoiKy,
                         KLAmTonCuoi = ts?.KLAmTonCuoi,
+                        KLAmTonCuoiIsManual = ts?.KLAmTonCuoiIsManual ?? false,
                         DoAmSilo = ts?.DoAmSilo,
                         KLTonCuoiQuyKho = ts?.KLTonCuoiQuyKho,
                     });
@@ -89,6 +90,7 @@ namespace dataproduct.api.Repositories.NM.LC
                         // Tồn-silo (vật lý, 1 lần/silo) chỉ gắn vào lớp Stt=1 — các lớp khác để NULL.
                         AmSiloCuoiKy = cl.Stt == 1 ? ts?.AmSiloCuoiKy : null,
                         KLAmTonCuoi = cl.Stt == 1 ? ts?.KLAmTonCuoi : null,
+                        KLAmTonCuoiIsManual = cl.Stt == 1 && (ts?.KLAmTonCuoiIsManual ?? false),
                         DoAmSilo = cl.Stt == 1 ? ts?.DoAmSilo : null,
                         KLTonCuoiQuyKho = cl.Stt == 1 ? ts?.KLTonCuoiQuyKho : null,
                         GhiChu = cl.GhiChu,
@@ -201,16 +203,20 @@ namespace dataproduct.api.Repositories.NM.LC
                 // (Stt>1) không chạm vào LC_CapLieuTonSilo (FE đã khoá nhập ở các cột này rồi).
                 if (stt != 1) continue;
 
-                // F05a (TP1 only — TP2 dùng F05b, CHƯA có công thức, OQ-03 còn mở cho TP2) +
-                // F01 áp lại cho (KLAmTonCuoi, DoAmSilo) — backend tự tính, bỏ qua giá trị FE
-                // gửi (các cột này đã readonly ở FE từ trước, chỉ là echo lại giá trị cũ).
-                var klAmTonCuoi = scope == 1 ? ComputeKLAmTonCuoi_TP1(row.AmSiloCuoiKy) : null;
+                // F05a (TP1 only — TP2 dùng F05b, CHƯA có công thức, OQ-03 còn mở cho TP2) — bỏ
+                // qua công thức, lưu nguyên giá trị FE gửi khi KLAmTonCuoiIsManual=true (người
+                // dùng đã sửa tay, xem comment DTO). F01 áp lại cho (KLAmTonCuoi, DoAmSilo) vẫn
+                // LUÔN backend tự tính từ KLAmTonCuoi cuối cùng (manual hoặc công thức).
+                var klAmTonCuoi = row.KLAmTonCuoiIsManual
+                    ? row.KLAmTonCuoi
+                    : (scope == 1 ? ComputeKLAmTonCuoi_TP1(row.AmSiloCuoiKy) : null);
                 var klTonCuoiQuyKho = ComputeKhoiLuongKhoThucTe(klAmTonCuoi, row.DoAmSilo);
 
                 if (existingTonSiloBySilo.TryGetValue(silo.ID, out var ts))
                 {
                     ts.AmSiloCuoiKy = row.AmSiloCuoiKy;
                     ts.KLAmTonCuoi = klAmTonCuoi;
+                    ts.KLAmTonCuoiIsManual = row.KLAmTonCuoiIsManual;
                     ts.DoAmSilo = row.DoAmSilo;
                     ts.KLTonCuoiQuyKho = klTonCuoiQuyKho;
                 }
@@ -226,6 +232,7 @@ namespace dataproduct.api.Repositories.NM.LC
                         SiloSo = silo.SiloSo,
                         AmSiloCuoiKy = row.AmSiloCuoiKy,
                         KLAmTonCuoi = klAmTonCuoi,
+                        KLAmTonCuoiIsManual = row.KLAmTonCuoiIsManual,
                         DoAmSilo = row.DoAmSilo,
                         KLTonCuoiQuyKho = klTonCuoiQuyKho,
                         NgayTao = DateTime.Now,

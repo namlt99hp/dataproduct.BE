@@ -27,9 +27,13 @@ namespace dataproduct.api.DTOs.NM.LC
         // PREVIOUS_SHIFT — chỉ do initializer/SP set, không nhận từ client.
         public decimal? TonDauKyQuyKho { get; set; }
         public decimal? AmSiloCuoiKy { get; set; }
-        // CALCULATED (F05a, CHỈ TP1 — TP2 dùng F05b, CHƯA triển khai, luôn NULL) — backend
-        // tính khi lưu, giá trị client gửi lên bị bỏ qua.
+        // CALCULATED (F05a, CHỈ TP1 — TP2 dùng F05b, CHƯA triển khai, luôn NULL) — backend tính
+        // khi lưu, TRỪ KHI KLAmTonCuoiIsManual=true, lúc đó backend lưu đúng giá trị client gửi.
         public decimal? KLAmTonCuoi { get; set; }
+        // true = người dùng đã sửa tay KLAmTonCuoi — backend lưu nguyên giá trị KLAmTonCuoi gửi
+        // lên, không tính lại theo F05a nữa (giữ nguyên qua các lần Lưu sau, kể cả khi
+        // AmSiloCuoiKy đổi tiếp, cho tới khi người dùng tự sửa lại).
+        public bool KLAmTonCuoiIsManual { get; set; }
         public decimal? DoAmSilo { get; set; }
         // CALCULATED (F01 = KLAmTonCuoi × (100−DoAmSilo)/100) — backend tính khi lưu.
         public decimal? KLTonCuoiQuyKho { get; set; }
