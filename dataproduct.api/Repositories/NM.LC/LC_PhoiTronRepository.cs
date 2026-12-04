@@ -210,15 +210,21 @@ namespace dataproduct.api.Repositories.NM.LC
                     {
                         detailRow = new LC_PhoiTronChiTiet
                         {
+                            // header.ID đã có giá trị thật ngay nếu header là thẻ CŨ (chỉ thẻ
+                            // MỚI mới còn 0 ở đây) — PHẢI gán ngay, nếu để trống (mặc định 0)
+                            // thì 2 thẻ cũ khác nhau cùng thêm dòng mới cho 1 (ID_Silo, Stt) sẽ
+                            // đụng unique index UX_LC_PhoiTronChiTiet_Key (0, ID_Silo, Stt).
+                            ID_PhoiTron = header.ID,
                             ID_Silo = silo.ID,
                             SiloSo = silo.SiloSo,
                             Stt = stt,
                             NgayTao = DateTime.Now,
                         };
                         _context.LC_PhoiTronChiTiet.Add(detailRow);
-                        // ID_PhoiTron sẽ được gán sau khi header có ID thật (xem vòng lặp sau
-                        // SaveChangesAsync lần 1) — không dùng navigation property ở đây để
-                        // giữ nhất quán với convention "KHÔNG FOREIGN KEY" của module.
+                        // Với thẻ MỚI, ID_PhoiTron ở trên vẫn là 0 — gán lại giá trị thật sau
+                        // khi header có ID (xem vòng lặp sau SaveChangesAsync lần 1) — không
+                        // dùng navigation property ở đây để giữ nhất quán với convention
+                        // "KHÔNG FOREIGN KEY" của module.
                         if (!_headerToNewDetails.TryGetValue(header, out var newList))
                         {
                             newList = new List<LC_PhoiTronChiTiet>();

@@ -28,6 +28,10 @@ namespace dataproduct.api.Controllers.NM.LC
             {
                 return NotFound(new { message = ex.Message });
             }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.Message, detail = ex.InnerException?.Message });
+            }
         }
 
         [HttpPut("by-phieu/{idPhieu:guid}")]
@@ -40,6 +44,10 @@ namespace dataproduct.api.Controllers.NM.LC
             catch (InvalidOperationException ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.Message, detail = ex.InnerException?.Message });
             }
         }
 
@@ -55,6 +63,10 @@ namespace dataproduct.api.Controllers.NM.LC
             catch (InvalidOperationException ex)
             {
                 return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.Message, detail = ex.InnerException?.Message });
             }
         }
     }
